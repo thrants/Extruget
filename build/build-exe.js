@@ -1,7 +1,7 @@
-// Buduje tracker.exe dla Windows (Node Single Executable Application).
+// Buduje extruget.exe dla Windows (Node Single Executable Application).
 // Wymaga: Node 24 i jednorazowo narzędzia postject (npx pobierze je z npm).
 // Użycie (w folderze projektu):  node build/build-exe.js
-// Wynik: dist/tracker.exe — jeden plik; dane zapisuje w folderze "tracker-dane" obok siebie.
+// Wynik: dist/extruget.exe — jeden plik; dane zapisuje w folderze "extruget-data" obok siebie.
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -46,14 +46,14 @@ const say = (pl, en) => console.log(pl + '\\n' + en + '\\n');
 // okno ma nie znikać od razu po błędzie, żeby dało się go przeczytać
 const stop = (e) => {
   console.error(e);
-  say('Tracker nie uruchomił się. Zrób zdjęcie tego okna i naciśnij Enter, żeby zamknąć.', 'The tracker did not start. Take a picture of this window and press Enter to close it.');
+  say('Extruget nie uruchomił się. Zrób zdjęcie tego okna i naciśnij Enter, żeby zamknąć.', 'Extruget did not start. Take a picture of this window and press Enter to close it.');
   process.stdin.resume();
   process.stdin.once('data', () => process.exit(1));
   process.stdin.once('end', () => process.exit(1));
 };
 const openBrowser = (port) => { if (!process.env.NO_BROWSER) require('node:child_process').exec('start "" "http://localhost:' + port + '"'); };
-// czy na tym porcie odpowiada tracker (a nie inny program)?
-const isTracker = async (port) => {
+// czy na tym porcie odpowiada Extruget (a nie inny program)?
+const isExtruget = async (port) => {
   try {
     const r = await fetch('http://127.0.0.1:' + port + '/api/me', { signal: AbortSignal.timeout(3000) });
     return 'needs_setup' in await r.json();
@@ -63,15 +63,15 @@ try {
   const { server, PORT, DATA_DIR } = __load('server.js');
   let port = PORT;
   server.on('listening', () => {
-    say('Tracker druku działa: http://localhost:' + port, '3D print tracker is running.');
+    say('Extruget działa: http://localhost:' + port, 'Extruget is running.');
     say('Dane: ' + DATA_DIR, 'Your data is in the folder above.');
-    say('Nie zamykaj tego okna, dopóki używasz trackera.', 'Keep this window open while you use the tracker.');
+    say('Nie zamykaj tego okna, dopóki używasz programu.', 'Keep this window open while you use Extruget.');
     openBrowser(port);
   });
   server.on('error', async (e) => {
     if (e.code !== 'EADDRINUSE' && e.code !== 'EACCES') return stop(e);
-    if (await isTracker(port)) {
-      say('Tracker już działa. Otwieram przeglądarkę.', 'The tracker is already running. Opening the browser.');
+    if (await isExtruget(port)) {
+      say('Extruget już działa. Otwieram przeglądarkę.', 'Extruget is already running. Opening the browser.');
       openBrowser(port);
       return setTimeout(() => process.exit(0), 1500);
     }
@@ -94,10 +94,10 @@ fs.writeFileSync(path.join(WORK, 'sea-config.json'), JSON.stringify(config, null
 execFileSync(process.execPath, ['--experimental-sea-config', 'sea-config.json'], { cwd: WORK, stdio: 'inherit' });
 
 // 3. Kopia node.exe + wstrzyknięcie paczki
-const exe = path.join(OUT, 'tracker.exe');
+const exe = path.join(OUT, 'extruget.exe');
 fs.copyFileSync(process.execPath, exe);
 const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
-execFileSync(npx, ['--yes', 'postject@1.0.0-alpha.6', 'tracker.exe', 'NODE_SEA_BLOB', 'build-tmp/sea-prep.blob',
+execFileSync(npx, ['--yes', 'postject@1.0.0-alpha.6', 'extruget.exe', 'NODE_SEA_BLOB', 'build-tmp/sea-prep.blob',
   '--sentinel-fuse', 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2', '--overwrite'], { cwd: OUT, stdio: 'inherit', shell: process.platform === 'win32' });
 fs.rmSync(WORK, { recursive: true, force: true });
 console.log('Gotowe: ' + exe + ' (' + Math.round(fs.statSync(exe).size / 1048576) + ' MB)');

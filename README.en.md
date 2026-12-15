@@ -1,4 +1,8 @@
-# 3D print tracker
+<img src="public/icon.svg" width="96" alt="Logo Extruget">
+
+# Extruget
+
+**Know what your prints really cost.**
 
 A small web app for running a home 3D printing setup: filament spools, prints, costs and sales. It runs in the browser (phone included) and keeps all data on your own machine in a single database file.
 
@@ -15,15 +19,15 @@ What it does:
 
 ## Windows: one file, nothing to install
 
-1. Open **Releases** on the project page and download `tracker.exe`.
-2. Move it to a folder of its own, e.g. `Documents\Tracker`. Your data is saved next to it, in the `tracker-dane` folder.
-3. Run it. A black window and your browser open. The tracker runs as long as that window stays open.
+1. Open **Releases** on the project page and download `extruget.exe`.
+2. Move it to a folder of its own, e.g. `Documents\Extruget`. Your data is saved next to it, in the `extruget-data` folder.
+3. Run it. A black window and your browser open. Extruget runs as long as that window stays open.
 
 The file has no paid digital signature, so Windows may show “Windows protected your PC”. If you trust this source, click “More info” and “Run anyway”. You can also build the file yourself from this code (see below).
 
-This version only works on that computer. To open the tracker from your phone too, use Docker.
+This version only works on that computer. To open Extruget from your phone too, use Docker.
 
-To update: close the tracker window and replace `tracker.exe` with the new one. Keep the `tracker-dane` folder.
+To update: close the Extruget window and replace `extruget.exe` with the new one. Keep the `extruget-data` folder.
 
 ## Install with Docker
 
@@ -45,10 +49,10 @@ To update: get the new code and run `docker compose up -d --build` again. Your d
 
 ### On Synology
 
-Copy the folder to e.g. `/volume1/docker/tracker`. In Container Manager choose Project → Create, point it at the folder (it finds `compose.yaml`) and start it. Or over SSH:
+Copy the folder to e.g. `/volume1/docker/extruget`. In Container Manager choose Project → Create, point it at the folder (it finds `compose.yaml`) and start it. Or over SSH:
 
 ```sh
-cd /volume1/docker/tracker && sudo docker compose up -d --build
+cd /volume1/docker/extruget && sudo docker compose up -d --build
 ```
 
 ### Access from outside your home
@@ -74,7 +78,7 @@ Environment variables:
 | `DATA_DIR` | `./data` | where the database and thumbnails live |
 | `GCODE_DIR` | none | folder of `.gcode.3mf` files to pick from in the app |
 
-### Building tracker.exe
+### Building extruget.exe
 
 On Windows with Node.js 24:
 
@@ -82,11 +86,11 @@ On Windows with Node.js 24:
 node build/build-exe.js
 ```
 
-Result: `dist/tracker.exe` (about 90 MB, because it contains Node.js). The script downloads the `postject` tool from npm.
+Result: `dist/extruget.exe` (about 90 MB, because it contains Node.js). The script downloads the `postject` tool from npm.
 
 ## Data and backups
 
-- Database: `data/tracker.db`, print thumbnails: `data/thumbs/`. A copy of that folder is a full backup.
+- Database: `data/extruget.db`, print thumbnails: `data/thumbs/`. A copy of that folder is a full backup.
 - In the app: Settings → Download backup (one JSON file with everything).
 
 ## Files
@@ -98,10 +102,10 @@ Result: `dist/tracker.exe` (about 90 MB, because it contains Node.js). The scrip
 - `public/materials.js`: filament types, shapes, humidity limits and tips
 - `public/i18n.js`: English translations (the key is the Polish text)
 - `public/`: user interface
-- `build/build-exe.js`: builds `tracker.exe`
+- `build/build-exe.js`: builds `extruget.exe`
 
 ## License
 
-[MIT](LICENSE). `tracker.exe` contains Node.js, which has [its own license](https://github.com/nodejs/node/blob/main/LICENSE).
+[MIT](LICENSE). `extruget.exe` contains Node.js, which has [its own license](https://github.com/nodejs/node/blob/main/LICENSE).
 
 This project is not affiliated with Bambu Lab or OrcaSlicer.

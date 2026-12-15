@@ -1,4 +1,4 @@
-# Tracker druku 3D — obraz Dockera. Bez zewnętrznych pakietów: Node 24 z wbudowanym SQLite.
+# Extruget — obraz Dockera. Bez zewnętrznych pakietów: Node 24 z wbudowanym SQLite.
 FROM node:24-alpine
 ENV NODE_ENV=production \
     NODE_NO_WARNINGS=1 \

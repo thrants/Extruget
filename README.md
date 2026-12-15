@@ -1,4 +1,8 @@
-# Tracker druku 3D
+<img src="public/icon.svg" width="96" alt="Logo Extruget">
+
+# Extruget
+
+**Ile naprawdę kosztuje Twój druk?**
 
 Prosta aplikacja do prowadzenia domowej drukarni 3D: szpule filamentu, wydruki, koszty i sprzedaż. Działa w przeglądarce (także na telefonie), dane trzyma u Ciebie w jednym pliku bazy.
 
@@ -18,15 +22,15 @@ English version: [README.en.md](README.en.md).
 
 ## Windows: jeden plik, bez instalacji
 
-1. Na stronie projektu wejdź w **Releases** i pobierz `tracker.exe`.
-2. Przenieś go do własnego folderu, np. `Dokumenty\Tracker`. Dane zapisują się obok niego, w folderze `tracker-dane`.
-3. Uruchom. Otworzy się czarne okno i przeglądarka z aplikacją. Tracker działa, dopóki to okno jest otwarte.
+1. Na stronie projektu wejdź w **Releases** i pobierz `extruget.exe`.
+2. Przenieś go do własnego folderu, np. `Dokumenty\Extruget`. Dane zapisują się obok niego, w folderze `extruget-data`.
+3. Uruchom. Otworzy się czarne okno i przeglądarka z aplikacją. Extruget działa, dopóki to okno jest otwarte.
 
 Plik nie ma płatnego podpisu cyfrowego, więc Windows może pokazać „System Windows ochronił ten komputer”. Jeśli ufasz temu źródłu, kliknij „Więcej informacji” i „Uruchom mimo to”. Możesz też zbudować plik samodzielnie z tego kodu (niżej).
 
 Ta wersja działa tylko na tym komputerze. Jeśli chcesz wchodzić też z telefonu, użyj Dockera.
 
-Aktualizacja: zamknij okno trackera i podmień `tracker.exe` na nowy. Folder `tracker-dane` zostaw.
+Aktualizacja: zamknij okno programu i podmień `extruget.exe` na nowy. Folder `extruget-data` zostaw.
 
 ## Instalacja w Dockerze
 
@@ -48,10 +52,10 @@ Aktualizacja: pobierz nową wersję kodu i powtórz `docker compose up -d --buil
 
 ### Na Synology
 
-Skopiuj folder np. do `/volume1/docker/tracker`. W Container Managerze wybierz Projekt → Utwórz, wskaż ten folder (wykryje `compose.yaml`) i uruchom. Albo przez SSH:
+Skopiuj folder np. do `/volume1/docker/extruget`. W Container Managerze wybierz Projekt → Utwórz, wskaż ten folder (wykryje `compose.yaml`) i uruchom. Albo przez SSH:
 
 ```sh
-cd /volume1/docker/tracker && sudo docker compose up -d --build
+cd /volume1/docker/extruget && sudo docker compose up -d --build
 ```
 
 ### Dostęp spoza domu
@@ -77,7 +81,7 @@ Zmienne środowiskowe:
 | `DATA_DIR` | `./data` | gdzie leży baza i miniatury |
 | `GCODE_DIR` | brak | folder z plikami `.gcode.3mf` do wyboru w aplikacji |
 
-### Budowanie tracker.exe
+### Budowanie extruget.exe
 
 Na Windowsie z Node.js 24:
 
@@ -85,11 +89,11 @@ Na Windowsie z Node.js 24:
 node build/build-exe.js
 ```
 
-Wynik: `dist/tracker.exe` (ok. 90 MB, bo zawiera Node.js). Skrypt pobiera z npm narzędzie `postject`.
+Wynik: `dist/extruget.exe` (ok. 90 MB, bo zawiera Node.js). Skrypt pobiera z npm narzędzie `postject`.
 
 ## Dane i kopie
 
-- Baza: `data/tracker.db`, miniatury wydruków: `data/thumbs/`. Kopia tego folderu to kopia wszystkiego.
+- Baza: `data/extruget.db`, miniatury wydruków: `data/thumbs/`. Kopia tego folderu to kopia wszystkiego.
 - W aplikacji: Ustawienia → Pobierz kopię (plik JSON z całą zawartością).
 - Starsza baza z jedną drukarką też zadziała: przy starcie aplikacja doda drukarkę „Moja drukarka” z dotychczasowym poborem mocy i przypisze do niej stare wydruki.
 
@@ -102,10 +106,10 @@ Wynik: `dist/tracker.exe` (ok. 90 MB, bo zawiera Node.js). Skrypt pobiera z npm 
 - `public/materials.js`: rodzaje filamentów, kształty, progi wilgoci i podpowiedzi
 - `public/i18n.js`: tłumaczenia na angielski (kluczem jest polski tekst)
 - `public/`: interfejs
-- `build/build-exe.js`: budowanie `tracker.exe`
+- `build/build-exe.js`: budowanie `extruget.exe`
 
 ## Licencja
 
-[MIT](LICENSE). Plik `tracker.exe` zawiera Node.js, który ma [własną licencję](https://github.com/nodejs/node/blob/main/LICENSE).
+[MIT](LICENSE). Plik `extruget.exe` zawiera Node.js, który ma [własną licencję](https://github.com/nodejs/node/blob/main/LICENSE).
 
 Projekt nie jest powiązany z Bambu Lab ani z OrcaSlicerem.

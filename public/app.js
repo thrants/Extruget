@@ -1,5 +1,5 @@
 'use strict';
-/* Tracker druku 3D — interfejs. Czysty JS, bez bibliotek.
+/* Extruget — interfejs. Czysty JS, bez bibliotek.
    Teksty piszemy po polsku w T('…'); tłumaczenia angielskie są w public/i18n.js. */
 
 // ---------- język ----------
@@ -64,7 +64,7 @@ let ME = null; // zalogowane konto
 let draft = null; // dodawany / edytowany wydruk
 
 async function api(method, url, body, raw) {
-  const opt = { method, headers: { 'X-Tracker': '1' } };
+  const opt = { method, headers: { 'X-Extruget': '1' } };
   if (raw) { opt.body = raw.body; opt.headers['X-File-Name'] = encodeURIComponent(raw.name); opt.headers['Content-Type'] = 'application/octet-stream'; }
   else if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers['Content-Type'] = 'application/json'; }
   const r = await fetch('/api' + url, opt);
@@ -226,7 +226,7 @@ async function showLogin(setup) {
   const draw = () => {
     const keep = Object.fromEntries([...$$('#lf input, #lf select', v)].map((i) => [i.name, i.value]));
     v.innerHTML = `<div class="login"><div style="display:flex;justify-content:flex-end">${langSwitch()}</div>
-      <div class="center" style="margin-bottom:18px"><img src="/icon.svg" width="56" alt=""><h1 style="margin-top:8px">${T('Tracker druku')}</h1>
+      <div class="center" style="margin-bottom:18px"><img src="/icon.svg" width="56" alt=""><h1 style="margin-top:8px">Extruget</h1>
       <p class="mut">${setup ? T('Pierwsze uruchomienie — załóż swoje konto.') : T('Zaloguj się')}</p></div>
       <form class="card stack" id="lf"><label class="f"><span>${T('Nazwa')}</span><input type="text" name="name" autocomplete="username" required></label>
       <label class="f"><span>${T('Hasło')}${setup ? ' ' + T('(min. 6 znaków)') : ''}</span><input type="password" name="pass" autocomplete="${setup ? 'new-password' : 'current-password'}" required></label>

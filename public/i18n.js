@@ -13,7 +13,7 @@
     'Prąd': 'Electricity', 'Cena': 'Price', 'Cena ({c})': 'Price ({c})', 'Drukarka': 'Printer', 'Drukarki': 'Printers', '…': '…',
 
     // logowanie i pierwsze uruchomienie
-    'Tracker druku': '3D print tracker', 'Pierwsze uruchomienie — załóż swoje konto.': 'First run — create your account.', 'Zaloguj się': 'Sign in',
+    'Pierwsze uruchomienie — załóż swoje konto.': 'First run — create your account.', 'Zaloguj się': 'Sign in',
     'Hasło': 'Password', '(min. 6 znaków)': '(min. 6 characters)', 'Załóż konto': 'Create account', 'Zaloguj': 'Sign in', 'Waluta': 'Currency',
     'To konto będzie administratorem: dodaje i usuwa konta innych osób.': 'This account will be the administrator: it adds and removes other people’s accounts.',
 

@@ -1,4 +1,4 @@
-// Tracker druku 3D — serwer. Bez zewnętrznych pakietów: Node 24 (http + wbudowany SQLite).
+// Extruget — serwer. Bez zewnętrznych pakietów: Node 24 (http + wbudowany SQLite).
 // Uruchomienie: node server.js   (zmienne: PORT, HOST, DATA_DIR, GCODE_DIR)
 'use strict';
 const http = require('node:http');
@@ -13,7 +13,7 @@ const { matchFilament } = require('./lib/match');
 const SEA = (() => { try { const s = require('node:sea'); return s.isSea() ? s : null; } catch { return null; } })();
 const PORT = +process.env.PORT || 8787;
 const HOST = process.env.HOST || '127.0.0.1';
-const DATA_DIR = path.resolve(process.env.DATA_DIR || (SEA ? path.join(path.dirname(process.execPath), 'tracker-dane') : path.join(__dirname, 'data')));
+const DATA_DIR = path.resolve(process.env.DATA_DIR || (SEA ? path.join(path.dirname(process.execPath), 'extruget-data') : path.join(__dirname, 'data')));
 const GCODE_DIR = process.env.GCODE_DIR ? path.resolve(process.env.GCODE_DIR) : null;
 const PUBLIC = path.join(__dirname, 'public');
 const THUMBS = path.join(DATA_DIR, 'thumbs');
@@ -21,7 +21,7 @@ const MAX_UPLOAD = 300 * 1024 * 1024;
 const SESSION_DAYS = 90;
 
 fs.mkdirSync(THUMBS, { recursive: true });
-const store = new Store(path.join(DATA_DIR, 'tracker.db'));
+const store = new Store(path.join(DATA_DIR, 'extruget.db'));
 const uploads = new Map(); // token -> { parsed, expires }
 
 // ---------- hasła i sesje ----------
@@ -175,7 +175,7 @@ async function api(req, res, url, user) {
 
   if (!user) fail(401, 'Zaloguj się');
   // zmiany tylko z naszej strony (obrona przed CSRF razem z SameSite=Strict)
-  if (m !== 'GET' && req.headers['x-tracker'] !== '1') fail(403, 'Brak nagłówka aplikacji');
+  if (m !== 'GET' && req.headers['x-extruget'] !== '1') fail(403, 'Brak nagłówka aplikacji');
 
   if (p === '/logout' && m === 'POST') {
     store.run('DELETE FROM sessions WHERE token = ?', user.token);
@@ -377,7 +377,7 @@ async function api(req, res, url, user) {
   if (p === '/export' && m === 'GET') {
     const dump = {};
     for (const t of ['settings', 'energy_rates', 'printers', 'locations', 'humidity_log', 'spools', 'tares', 'projects', 'prints', 'print_filaments', 'sales', 'sale_items', 'match_memory']) dump[t] = store.all(`SELECT * FROM ${t}`);
-    res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Disposition': `attachment; filename="tracker-${new Date().toISOString().slice(0, 10)}.json"` });
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Disposition': `attachment; filename="extruget-${new Date().toISOString().slice(0, 10)}.json"` });
     return res.end(JSON.stringify(dump, null, 1));
   }
 
@@ -401,6 +401,6 @@ const server = http.createServer(async (req, res) => {
 });
 
 if (require.main === module) {
-  server.listen(PORT, HOST, () => console.log(`Tracker działa: http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`));
+  server.listen(PORT, HOST, () => console.log(`Extruget działa: http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`));
 }
 module.exports = { server, store, PORT, HOST, DATA_DIR };

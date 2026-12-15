@@ -1,14 +1,14 @@
-# Tracker druku 3D — docker compose
+# Extruget — docker compose
 #
 # Start / aktualizacja (w folderze z tym plikiem):
 #   docker compose up -d --build
 # Potem otwórz http://ADRES-KOMPUTERA:8787 i załóż konto.
 
 services:
-  tracker:
+  extruget:
     build: .
-    image: tracker-druku:latest
-    container_name: tracker_druku
+    image: extruget:latest
+    container_name: extruget
     restart: unless-stopped
     environment:
       # strefa czasowa (daty wydruków)
