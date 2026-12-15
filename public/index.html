@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16171a">
+<title>Tracker druku</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="app">
+  <nav id="nav" hidden>
+    <div class="brand"><img src="/icon.svg" alt=""> Tracker</div>
+    <a href="#/" data-r="start"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span data-t="Start">Start</span></a>
+    <a href="#/wydruki" data-r="wydruki"><svg viewBox="0 0 24 24"><path d="M6 3h12v6H6zM4 9h16v8h-3v4H7v-4H4z"/></svg><span data-t="Wydruki">Wydruki</span></a>
+    <a href="#/nowy" data-r="nowy" class="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span data-t="Dodaj">Dodaj</span></a>
+    <a href="#/szpule" data-r="szpule"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/></svg><span data-t="Szpule">Szpule</span></a>
+    <a href="#/sprzedaz" data-r="sprzedaz"><svg viewBox="0 0 24 24"><path d="M4 7h16l-1.5 12h-13zM9 7a3 3 0 0 1 6 0"/></svg><span data-t="Sprzedaż">Sprzedaż</span></a>
+    <a href="#/podsumowanie" data-r="podsumowanie"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span data-t="Podsumowanie">Podsumowanie</span></a>
+    <a href="#/ustawienia" data-r="ustawienia" class="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span data-t="Ustawienia">Ustawienia</span></a>
+  </nav>
+  <main id="view"><p class="mut center">…</p></main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/materials.js"></script>
+<script src="/i18n.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

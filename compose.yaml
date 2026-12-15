@@ -1,0 +1,24 @@
+# Tracker druku 3D — docker compose
+#
+# Start / aktualizacja (w folderze z tym plikiem):
+#   docker compose up -d --build
+# Potem otwórz http://ADRES-KOMPUTERA:8787 i załóż konto.
+
+services:
+  tracker:
+    build: .
+    image: tracker-druku:latest
+    container_name: tracker_druku
+    restart: unless-stopped
+    environment:
+      # strefa czasowa (daty wydruków)
+      - TZ=Europe/Warsaw
+    ports:
+      # "8787:8787" = dostęp z całej sieci domowej.
+      # "127.0.0.1:8787:8787" = tylko z tego komputera (np. gdy wystawiasz go przez VPN / reverse proxy).
+      - "8787:8787"
+    volumes:
+      # baza + miniatury — ten folder zabezpieczaj kopią
+      - ./data:/data
+      # (opcjonalnie) folder z plikami .gcode.3mf, tylko do odczytu — zmień ścieżkę po lewej
+      # - "/sciezka/do/plikow/3D:/gcode:ro"

@@ -1,0 +1,107 @@
+# 3D print tracker
+
+A small web app for running a home 3D printing setup: filament spools, prints, costs and sales. It runs in the browser (phone included) and keeps all data on your own machine in a single database file.
+
+What it does:
+
+- Reads `.gcode.3mf` files from Bambu Studio or OrcaSlicer: grams per filament, print time, thumbnail and printer model. It then matches each filament in the file to a spool on your shelf.
+- Works out the cost of each print: filament from the spool price, plus electricity from the power draw of the printer you used. Each electricity price has a start date, so a price change doesn’t alter the cost of older prints.
+- Supports several printers, each with its own power draw and feeder (AMS, AMS Lite, none). The print list and the summary can be filtered by printer.
+- Shows how much is left on every spool. Weighing a spool corrects the amount.
+- Knows the common materials: PLA (also Matte, Silk, CF), PETG (HF, CF), PET, TPU 95A/85A, ABS, ASA, PA/PA6/PA-CF, PC, PVA, HIPS. Each family has its own shape on screen (circle, square, triangle…), so you can tell materials apart at a glance. It also tells you when a spool needs drying and what to watch out for (PA and PVA soak up moisture, ABS and ASA give off fumes).
+- Tracks sales: cost, packaging, shipping, profit.
+- English and Polish (each account picks its own language). Prices in GBP, PLN, EUR or USD.
+- Several accounts: the first one is the administrator and can add or remove others and reset their passwords. All accounts share the same data.
+
+## Windows: one file, nothing to install
+
+1. Open **Releases** on the project page and download `tracker.exe`.
+2. Move it to a folder of its own, e.g. `Documents\Tracker`. Your data is saved next to it, in the `tracker-dane` folder.
+3. Run it. A black window and your browser open. The tracker runs as long as that window stays open.
+
+The file has no paid digital signature, so Windows may show “Windows protected your PC”. If you trust this source, click “More info” and “Run anyway”. You can also build the file yourself from this code (see below).
+
+This version only works on that computer. To open the tracker from your phone too, use Docker.
+
+To update: close the tracker window and replace `tracker.exe` with the new one. Keep the `tracker-dane` folder.
+
+## Install with Docker
+
+You need a computer or server with Docker (Linux, Windows with Docker Desktop, Synology with Container Manager, Raspberry Pi 4/5).
+
+1. Download this folder (`git clone` or ZIP) and open it.
+2. Edit `compose.yaml` if needed:
+   - `TZ`: your time zone, e.g. `Europe/London`;
+   - port `8787`, if it's taken (change only the number on the left, e.g. `"8790:8787"`);
+   - folder with `.gcode.3mf` files (optional): uncomment the `/gcode` line and put in your path. A “From the files folder” button then appears on the home screen.
+3. Start it:
+   ```sh
+   docker compose up -d --build
+   ```
+4. Open `http://YOUR-COMPUTER:8787` (on the same machine: http://localhost:8787).
+5. On first visit pick a language and currency and create an account (it becomes the administrator). Then add a printer, your spools and the first print.
+
+To update: get the new code and run `docker compose up -d --build` again. Your data in `data/` stays.
+
+### On Synology
+
+Copy the folder to e.g. `/volume1/docker/tracker`. In Container Manager choose Project → Create, point it at the folder (it finds `compose.yaml`) and start it. Or over SSH:
+
+```sh
+cd /volume1/docker/tracker && sudo docker compose up -d --build
+```
+
+### Access from outside your home
+
+The app has sign-in, but don't expose it straight to the internet. Use a VPN instead (e.g. Tailscale, WireGuard) and open it as if you were at home. If the VPN or a reverse proxy runs on the same machine, set the port in `compose.yaml` to `"127.0.0.1:8787:8787"` so nobody on the local network can get in around it.
+
+Installing it on a phone as an app only works over HTTPS (e.g. Tailscale Serve or a reverse proxy with a certificate).
+
+## Without Docker
+
+Node.js 24 or newer is enough, no packages to install (the database is Node's built-in SQLite):
+
+```sh
+node server.js
+```
+
+Environment variables:
+
+| Variable | Default | What it does |
+|---|---|---|
+| `PORT` | `8787` | port |
+| `HOST` | `127.0.0.1` | `0.0.0.0` = reachable from other devices on the network |
+| `DATA_DIR` | `./data` | where the database and thumbnails live |
+| `GCODE_DIR` | none | folder of `.gcode.3mf` files to pick from in the app |
+
+### Building tracker.exe
+
+On Windows with Node.js 24:
+
+```sh
+node build/build-exe.js
+```
+
+Result: `dist/tracker.exe` (about 90 MB, because it contains Node.js). The script downloads the `postject` tool from npm.
+
+## Data and backups
+
+- Database: `data/tracker.db`, print thumbnails: `data/thumbs/`. A copy of that folder is a full backup.
+- In the app: Settings → Download backup (one JSON file with everything).
+
+## Files
+
+- `server.js`: server, API and sign-in
+- `lib/db.js`: database, costs, spool levels, printers, sales, summary
+- `lib/threemf.js`: reads `.gcode.3mf` (filaments, grams, time, thumbnail, printer model)
+- `lib/match.js`: matches filaments in the file to spools
+- `public/materials.js`: filament types, shapes, humidity limits and tips
+- `public/i18n.js`: English translations (the key is the Polish text)
+- `public/`: user interface
+- `build/build-exe.js`: builds `tracker.exe`
+
+## License
+
+[MIT](LICENSE). `tracker.exe` contains Node.js, which has [its own license](https://github.com/nodejs/node/blob/main/LICENSE).
+
+This project is not affiliated with Bambu Lab or OrcaSlicer.

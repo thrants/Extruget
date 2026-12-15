@@ -1,0 +1,9 @@
+data
+*.md
+compose.yaml
+Dockerfile
+.dockerignore
+.git
+tools
+build
+dist
