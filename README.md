@@ -119,6 +119,12 @@ Wynik: `dist/extruget.exe` (ok. 90 MB, bo zawiera Node.js). Skrypt pobiera z npm
 - `public/`: interfejs
 - `build/build-exe.js`: budowanie `extruget.exe`
 
+## Wsparcie
+
+Extruget jest darmowy. Jeśli Ci pomógł, możesz postawić Thrants kawę:
+
+<a href="https://buymeacoffee.com/thrants"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="50" alt="Buy Thrants a coffee"></a>
+
 ## Licencja
 
 [MIT](LICENSE). Plik `extruget.exe` zawiera Node.js, który ma [własną licencję](https://github.com/nodejs/node/blob/main/LICENSE).
