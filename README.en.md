@@ -131,6 +131,10 @@ Extruget is free. If it helped you, you can buy Thrants a coffee:
 
 <a href="https://buymeacoffee.com/thrants"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="50" alt="Buy Thrants a coffee"></a>
 
+Or scan this with your phone:
+
+<img src="docs/buymeacoffee-qr.png" width="160" alt="QR: buymeacoffee.com/thrants">
+
 ## License
 
 [MIT](LICENSE). `extruget.exe` contains Node.js, which has [its own license](https://github.com/nodejs/node/blob/main/LICENSE).
