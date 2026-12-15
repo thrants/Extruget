@@ -88,7 +88,19 @@ const stop = (e) => {
   process.stdin.once('data', () => process.exit(1));
   process.stdin.once('end', () => process.exit(1));
 };
-const openBrowser = (port) => { if (!process.env.NO_BROWSER) require('node:child_process').exec('start "" "http://localhost:' + port + '"'); };
+// Własne okno (Edge w trybie aplikacji, bez paska adresu); bez Edge: domyślna przeglądarka.
+const openBrowser = (port) => {
+  if (process.env.NO_BROWSER) return;
+  const url = 'http://localhost:' + port;
+  const cp = require('node:child_process');
+  const fallback = () => cp.exec('start "" "' + url + '"');
+  const edge = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles, process.env.LOCALAPPDATA].filter(Boolean)
+    .map((d) => __path.join(d, 'Microsoft', 'Edge', 'Application', 'msedge.exe')).find((f) => require('node:fs').existsSync(f));
+  if (!edge) return fallback();
+  const p = cp.spawn(edge, ['--app=' + url], { detached: true, stdio: 'ignore' });
+  p.on('error', fallback);
+  p.unref();
+};
 // czy na tym porcie odpowiada Extruget (a nie inny program)?
 const isExtruget = async (port) => {
   try {
@@ -102,13 +114,13 @@ try {
   server.on('listening', () => {
     say('Extruget działa: http://localhost:' + port, 'Extruget is running.');
     say('Dane: ' + DATA_DIR, 'Your data is in the folder above.');
-    say('Nie zamykaj tego okna, dopóki używasz programu.', 'Keep this window open while you use Extruget.');
+    say('Nie zamykaj tego czarnego okna, dopóki używasz programu. Możesz je zminimalizować. Zamknięcie go wyłącza Extruget.', 'Keep this black window open while you use Extruget. You can minimise it. Closing it stops Extruget.');
     openBrowser(port);
   });
   server.on('error', async (e) => {
     if (e.code !== 'EADDRINUSE' && e.code !== 'EACCES') return stop(e);
     if (await isExtruget(port)) {
-      say('Extruget już działa. Otwieram przeglądarkę.', 'Extruget is already running. Opening the browser.');
+      say('Extruget już działa. Otwieram okno.', 'Extruget is already running. Opening its window.');
       openBrowser(port);
       return setTimeout(() => process.exit(0), 1500);
     }
