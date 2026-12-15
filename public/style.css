@@ -108,6 +108,8 @@ a.li:hover { background: rgba(255,255,255,.02); }
 .thumb { width: 46px; height: 46px; border-radius: 8px; background: #17181c; flex: none; object-fit: contain; }
 .thumb.big { width: 120px; height: 120px; }
 .dots { display: inline-flex; gap: 3px; }
+.thumb:not(.big) .dots { flex-wrap: wrap; justify-content: center; max-width: 42px; }
+.thumb:not(.big) .dots > :nth-child(n+5) { display: none; }
 
 /* dodawanie wydruku */
 .drop { border: 1.5px dashed var(--line2); border-radius: var(--radius); padding: 26px 16px; text-align: center; cursor: pointer; transition: .15s; }

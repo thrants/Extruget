@@ -7,11 +7,48 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
+const VERSION = '1.0.1';
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'dist');
 const WORK = path.join(OUT, 'build-tmp');
 fs.rmSync(WORK, { recursive: true, force: true });
 fs.mkdirSync(WORK, { recursive: true });
+
+// Ikona i opis programu (bez tego Windows pokazuje ikonę i nazwę Node.js).
+function brand(file) {
+  // podpis Node.js i tak przestaje być ważny po zmianie pliku, więc go usuwamy
+  const b = fs.readFileSync(file);
+  const dir = b.readUInt32LE(0x3c) + 24 + 112 + 4 * 8; // PE32+: wpis „Certificate Table”
+  const at = b.readUInt32LE(dir);
+  const size = b.readUInt32LE(dir + 4);
+  if (at && at + size === b.length) { b.writeUInt32LE(0, dir); b.writeUInt32LE(0, dir + 4); fs.writeFileSync(file, b.subarray(0, at)); }
+  fs.writeFileSync(path.join(WORK, 'version.bin'), versionInfo({
+    CompanyName: 'Extruget', FileDescription: 'Extruget', FileVersion: VERSION, InternalName: 'extruget',
+    LegalCopyright: 'Extruget contributors, MIT license. Contains Node.js ' + process.versions.node + '.',
+    OriginalFilename: 'extruget.exe', ProductName: 'Extruget', ProductVersion: VERSION,
+  }));
+  execFileSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'set-resources.ps1'),
+    '-Exe', file, '-Ico', path.join(__dirname, 'extruget.ico'), '-VersionBin', path.join(WORK, 'version.bin')], { stdio: 'inherit' });
+}
+// zasób VS_VERSIONINFO (format Windows)
+function versionInfo(strings) {
+  const pad = (b) => Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4)]);
+  const node = (key, value, text, kids = []) => {
+    const head = pad(Buffer.concat([Buffer.alloc(6), Buffer.from(key + '\0', 'utf16le')]));
+    const out = Buffer.concat([kids.length ? pad(Buffer.concat([head, value])) : Buffer.concat([head, value]), ...kids.map((k, i) => (i < kids.length - 1 ? pad(k) : k))]);
+    out.writeUInt16LE(out.length, 0);
+    out.writeUInt16LE(text ? value.length / 2 : value.length, 2);
+    out.writeUInt16LE(text ? 1 : 0, 4);
+    return out;
+  };
+  const none = Buffer.alloc(0);
+  const [x, y, z] = VERSION.split('.').map(Number);
+  const fixed = Buffer.alloc(52);
+  [0xfeef04bd, 0x10000, x * 65536 + y, z * 65536, x * 65536 + y, z * 65536, 0x3f, 0, 0x40004, 1].forEach((v, i) => fixed.writeUInt32LE(v, i * 4));
+  const table = node('040904b0', none, true, Object.entries(strings).map(([k, v]) => node(k, Buffer.from(v + '\0', 'utf16le'), true)));
+  return node('VS_VERSION_INFO', fixed, false, [node('StringFileInfo', none, true, [table]),
+    node('VarFileInfo', none, true, [node('Translation', Buffer.from([9, 4, 0xb0, 4]), false)])]);
+}
 
 // 1. Sklejenie modułów w jeden plik (SEA umie wczytać tylko jeden skrypt).
 const MODULES = ['server.js', 'lib/db.js', 'lib/threemf.js', 'lib/match.js', 'public/materials.js'];
@@ -96,6 +133,7 @@ execFileSync(process.execPath, ['--experimental-sea-config', 'sea-config.json'],
 // 3. Kopia node.exe + wstrzyknięcie paczki
 const exe = path.join(OUT, 'extruget.exe');
 fs.copyFileSync(process.execPath, exe);
+if (process.platform === 'win32') brand(exe);
 const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 execFileSync(npx, ['--yes', 'postject@1.0.0-alpha.6', 'extruget.exe', 'NODE_SEA_BLOB', 'build-tmp/sea-prep.blob',
   '--sentinel-fuse', 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2', '--overwrite'], { cwd: OUT, stdio: 'inherit', shell: process.platform === 'win32' });
