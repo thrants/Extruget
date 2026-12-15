@@ -36,6 +36,14 @@ What it does:
 
 The file has no paid digital signature, so Windows may show “Windows protected your PC”. If you trust this source, click “More info” and “Run anyway”. You can also build the file yourself from this code (see below).
 
+Your antivirus may complain too. The program is Node.js with the app’s code added, and it isn’t signed; files like that are sometimes flagged as suspicious. Don’t turn your antivirus off. First check that you have exactly the file published in Releases. In PowerShell, in the program’s folder, run:
+
+```powershell
+Get-FileHash .\extruget.exe
+```
+
+The result should match the SHA-256 checksum next to the file on the release page (upper or lower case doesn’t matter). If it doesn’t, delete the file and download it again. If it matches and your antivirus still blocks the program, please open an **issue** with the name of the antivirus and of the alert. You can also use Docker instead.
+
 This version only works on that computer. To open Extruget from your phone too, use Docker.
 
 To update: close the Extruget window and replace `extruget.exe` with the new one. Keep the `extruget-data` folder.

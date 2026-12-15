@@ -39,6 +39,14 @@ English version: [README.en.md](README.en.md).
 
 Plik nie ma płatnego podpisu cyfrowego, więc Windows może pokazać „System Windows ochronił ten komputer”. Jeśli ufasz temu źródłu, kliknij „Więcej informacji” i „Uruchom mimo to”. Możesz też zbudować plik samodzielnie z tego kodu (niżej).
 
+Antywirus też może się odezwać. Program to Node.js z dołożonym kodem aplikacji, bez podpisu, a takie pliki bywają oznaczane jako podejrzane. Nie wyłączaj antywirusa. Najpierw sprawdź, czy masz dokładnie ten plik, który jest w Releases. W PowerShellu, w folderze z programem, wpisz:
+
+```powershell
+Get-FileHash .\extruget.exe
+```
+
+Wynik ma być taki sam jak suma SHA-256 przy pliku na stronie wydania (wielkość liter nie ma znaczenia). Jeśli jest inny, usuń plik i pobierz go jeszcze raz. Jeśli się zgadza, a antywirus dalej blokuje program, daj znać w zakładce **Issues** i podaj nazwę antywirusa oraz alarmu. Możesz też użyć Dockera.
+
 Ta wersja działa tylko na tym komputerze. Jeśli chcesz wchodzić też z telefonu, użyj Dockera.
 
 Aktualizacja: zamknij okno programu i podmień `extruget.exe` na nowy. Folder `extruget-data` zostaw.
