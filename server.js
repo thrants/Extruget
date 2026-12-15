@@ -22,6 +22,8 @@ const SESSION_DAYS = 90;
 
 fs.mkdirSync(THUMBS, { recursive: true });
 const store = new Store(path.join(DATA_DIR, 'extruget.db'));
+// Wersja .exe nie ma okna konsoli, więc wyłącza się sama, gdy żadne okno aplikacji nie jest otwarte (build/build-exe.js).
+const desktop = { on: false, open: 0, changed: () => {} };
 const uploads = new Map(); // token -> { parsed, expires }
 
 // ---------- hasła i sesje ----------
@@ -154,7 +156,15 @@ async function api(req, res, url, user) {
   let g;
 
   if (p === '/me' && m === 'GET') {
-    return send(res, 200, { user: user && { id: user.id, name: user.name, admin: user.admin, lang: user.lang }, needs_setup: !store.one('SELECT COUNT(*) n FROM users').n });
+    return send(res, 200, { user: user && { id: user.id, name: user.name, admin: user.admin, lang: user.lang }, needs_setup: !store.one('SELECT COUNT(*) n FROM users').n, desktop: desktop.on });
+  }
+  // otwarte okno aplikacji trzyma to połączenie
+  if (p === '/alive' && m === 'GET' && desktop.on) {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' });
+    res.write(': ok\n\n');
+    desktop.open++; desktop.changed();
+    res.on('close', () => { desktop.open--; desktop.changed(); });
+    return;
   }
   if (p === '/setup' && m === 'POST') {
     if (store.one('SELECT COUNT(*) n FROM users').n) fail(403, 'Konto już istnieje — zaloguj się');
@@ -403,4 +413,4 @@ const server = http.createServer(async (req, res) => {
 if (require.main === module) {
   server.listen(PORT, HOST, () => console.log(`Extruget działa: http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`));
 }
-module.exports = { server, store, PORT, HOST, DATA_DIR };
+module.exports = { server, store, desktop, PORT, HOST, DATA_DIR };

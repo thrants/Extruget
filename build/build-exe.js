@@ -21,7 +21,10 @@ function brand(file) {
   const dir = b.readUInt32LE(0x3c) + 24 + 112 + 4 * 8; // PE32+: wpis „Certificate Table”
   const at = b.readUInt32LE(dir);
   const size = b.readUInt32LE(dir + 4);
-  if (at && at + size === b.length) { b.writeUInt32LE(0, dir); b.writeUInt32LE(0, dir + 4); fs.writeFileSync(file, b.subarray(0, at)); }
+  b.writeUInt16LE(2, b.readUInt32LE(0x3c) + 24 + 68); // program okienkowy: Windows nie otwiera czarnej konsoli
+  const signed = at && at + size === b.length;
+  if (signed) { b.writeUInt32LE(0, dir); b.writeUInt32LE(0, dir + 4); }
+  fs.writeFileSync(file, signed ? b.subarray(0, at) : b);
   fs.writeFileSync(path.join(WORK, 'version.bin'), versionInfo({
     CompanyName: 'Extruget', FileDescription: 'Extruget', FileVersion: VERSION, InternalName: 'extruget',
     LegalCopyright: 'Extruget contributors, MIT license. Contains Node.js ' + process.versions.node + '.',
@@ -78,22 +81,25 @@ function __load(name) {
   return module.exports;
 }
 
-// start: serwer + otwarcie przeglądarki
-const say = (pl, en) => console.log(pl + '\\n' + en + '\\n');
-// okno ma nie znikać od razu po błędzie, żeby dało się go przeczytać
+// start: serwer + okno aplikacji. Program nie ma konsoli, więc błąd trafia do pliku otwieranego w Notatniku.
 const stop = (e) => {
-  console.error(e);
-  say('Extruget nie uruchomił się. Zrób zdjęcie tego okna i naciśnij Enter, żeby zamknąć.', 'Extruget did not start. Take a picture of this window and press Enter to close it.');
-  process.stdin.resume();
-  process.stdin.once('data', () => process.exit(1));
-  process.stdin.once('end', () => process.exit(1));
+  const fs = require('node:fs');
+  const text = 'Extruget nie uruchomił się. Skopiuj ten tekst i zgłoś go na https://github.com/thrants/Extruget/issues\\r\\n'
+    + 'Extruget did not start. Copy this text and report it at the address above.\\r\\n\\r\\n' + (e && e.stack || e);
+  for (const dir of [__path.dirname(process.execPath), require('node:os').tmpdir()]) {
+    const file = __path.join(dir, 'extruget-error.txt');
+    try { fs.writeFileSync(file, text); } catch { continue; }
+    if (!process.env.NO_BROWSER) require('node:child_process').spawn('notepad.exe', [file], { detached: true, stdio: 'ignore' }).on('error', () => {}).unref();
+    break;
+  }
+  setTimeout(() => process.exit(1), 500);
 };
 // Własne okno (Edge w trybie aplikacji, bez paska adresu); bez Edge: domyślna przeglądarka.
 const openBrowser = (port) => {
   if (process.env.NO_BROWSER) return;
   const url = 'http://localhost:' + port;
   const cp = require('node:child_process');
-  const fallback = () => cp.exec('start "" "' + url + '"');
+  const fallback = () => cp.exec('start "" "' + url + '"', { windowsHide: true });
   const edge = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles, process.env.LOCALAPPDATA].filter(Boolean)
     .map((d) => __path.join(d, 'Microsoft', 'Edge', 'Application', 'msedge.exe')).find((f) => require('node:fs').existsSync(f));
   if (!edge) return fallback();
@@ -109,18 +115,22 @@ const isExtruget = async (port) => {
   } catch { return false; }
 };
 try {
-  const { server, PORT, DATA_DIR } = __load('server.js');
+  const { server, store, desktop, PORT } = __load('server.js');
+  // wyłącz program po zamknięciu ostatniego okna (chwila zapasu na odświeżenie strony); na pierwsze okno czekaj dłużej
+  desktop.on = !process.env.NO_BROWSER;
+  let quit;
+  desktop.changed = (wait = 8000) => {
+    clearTimeout(quit);
+    if (desktop.on && !desktop.open) quit = setTimeout(() => { try { store.db.close(); } catch {} process.exit(0); }, wait);
+  };
   let port = PORT;
   server.on('listening', () => {
-    say('Extruget działa: http://localhost:' + port, 'Extruget is running.');
-    say('Dane: ' + DATA_DIR, 'Your data is in the folder above.');
-    say('Nie zamykaj tego czarnego okna, dopóki używasz programu. Możesz je zminimalizować. Zamknięcie go wyłącza Extruget.', 'Keep this black window open while you use Extruget. You can minimise it. Closing it stops Extruget.');
+    desktop.changed(180000);
     openBrowser(port);
   });
   server.on('error', async (e) => {
     if (e.code !== 'EADDRINUSE' && e.code !== 'EACCES') return stop(e);
     if (await isExtruget(port)) {
-      say('Extruget już działa. Otwieram okno.', 'Extruget is already running. Opening its window.');
       openBrowser(port);
       return setTimeout(() => process.exit(0), 1500);
     }

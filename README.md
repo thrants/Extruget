@@ -35,9 +35,9 @@ English version: [README.en.md](README.en.md).
 
 1. Na stronie projektu wejdź w **Releases** i pobierz `extruget.exe`.
 2. Przenieś go do własnego folderu, np. `Dokumenty\Extruget`. Dane zapisują się obok niego, w folderze `extruget-data`.
-3. Uruchom. Otworzą się dwa okna: Extruget i małe czarne okno. Extruget działa, dopóki czarne okno jest otwarte, więc możesz je zminimalizować, ale nie zamykaj go. Żeby wyłączyć program, zamknij oba.
+3. Uruchom. Extruget otworzy się we własnym oknie. Zamknięcie okna wyłącza program po kilku sekundach.
 
-Okno aplikacji korzysta z przeglądarki Edge, którą zwykle masz już w Windowsie. Jeśli jej nie ma, Extruget otworzy się w domyślnej przeglądarce. Możesz też sam wejść na adres podany w czarnym oknie.
+Okno aplikacji korzysta z przeglądarki Edge, którą zwykle masz już w Windowsie. Jeśli jej nie ma, Extruget otworzy się w domyślnej przeglądarce. Gdy program działa, możesz też wejść w dowolnej przeglądarce na http://localhost:8787 (jeśli ten port jest zajęty, Extruget bierze następny wolny: 8788, 8789…).
 
 Plik nie ma płatnego podpisu cyfrowego, więc Windows może pokazać „System Windows ochronił ten komputer”. Jeśli ufasz temu źródłu, kliknij „Więcej informacji” i „Uruchom mimo to”. Możesz też zbudować plik samodzielnie z tego kodu (niżej).
 
@@ -51,7 +51,7 @@ Wynik ma być taki sam jak suma SHA-256 przy pliku na stronie wydania (wielkoś�
 
 Ta wersja działa tylko na tym komputerze. Jeśli chcesz wchodzić też z telefonu, użyj Dockera.
 
-Aktualizacja: zamknij oba okna programu i podmień `extruget.exe` na nowy. Folder `extruget-data` zostaw.
+Aktualizacja: zamknij okno programu, odczekaj 10 sekund i podmień `extruget.exe` na nowy. Folder `extruget-data` zostaw.
 
 ## Instalacja w Dockerze
 

@@ -1002,9 +1002,15 @@ async function render() {
 }
 function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
 
+// Wersja .exe działa, dopóki otwarte jest jakieś okno aplikacji. Blokada: jedno połączenie na przeglądarkę, bo ich liczba jest ograniczona.
+function keepAlive() {
+  const hold = () => { const es = new EventSource('/api/alive'); return new Promise(() => { window.addEventListener('pagehide', () => es.close()); }); };
+  if (navigator.locks) navigator.locks.request('extruget-alive', hold).catch(hold); else hold();
+}
 async function start() {
   setLang(LANG, false);
   const me = await api('GET', '/me').catch(() => ({}));
+  if (me.desktop) keepAlive();
   if (!me.user) return showLogin(!!me.needs_setup);
   ME = me.user;
   if (ME.lang) setLang(ME.lang); // język zapisany na koncie wygrywa z przeglądarką

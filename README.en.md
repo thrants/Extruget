@@ -32,9 +32,9 @@ What it does:
 
 1. Open **Releases** on the project page and download `extruget.exe`.
 2. Move it to a folder of its own, e.g. `Documents\Extruget`. Your data is saved next to it, in the `extruget-data` folder.
-3. Run it. Two windows open: Extruget and a small black window. Extruget runs as long as the black window stays open, so you can minimise it, but don’t close it. To quit, close both.
+3. Run it. Extruget opens in its own window. Closing the window stops the program after a few seconds.
 
-The app window uses Microsoft Edge, which Windows normally comes with. Without Edge, Extruget opens in your default browser. You can also open the address shown in the black window yourself.
+The app window uses Microsoft Edge, which Windows normally comes with. Without Edge, Extruget opens in your default browser. While it’s running you can also open http://localhost:8787 in any browser (if that port is taken, Extruget uses the next free one: 8788, 8789…).
 
 The file has no paid digital signature, so Windows may show “Windows protected your PC”. If you trust this source, click “More info” and “Run anyway”. You can also build the file yourself from this code (see below).
 
@@ -48,7 +48,7 @@ The result should match the SHA-256 checksum next to the file on the release pag
 
 This version only works on that computer. To open Extruget from your phone too, use Docker.
 
-To update: close both Extruget windows and replace `extruget.exe` with the new one. Keep the `extruget-data` folder.
+To update: close the Extruget window, wait 10 seconds and replace `extruget.exe` with the new one. Keep the `extruget-data` folder.
 
 ## Install with Docker
 
