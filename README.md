@@ -139,7 +139,15 @@ Or scan this with your phone:
 
 ## License
 
-[MIT](LICENSE). `extruget.exe` contains Node.js, which has [its own license](https://github.com/nodejs/node/blob/main/LICENSE).
+[MIT with the Commons Clause](LICENSE). In short:
+
+- You can use Extruget for free, also if you sell your prints.
+- You can change it and share it for free, as long as you keep the license text.
+- You can’t sell Extruget itself, a modified copy of it, or paid hosting or support for it.
+
+The code is public, but because of the ban on selling this isn’t an “open source” license in the strict sense. Versions 1.0.0 and 1.0.1 were released under plain MIT and stay that way.
+
+`extruget.exe` contains Node.js, which has [its own license](https://github.com/nodejs/node/blob/main/LICENSE).
 
 This project is not affiliated with Bambu Lab or OrcaSlicer.
 
@@ -283,6 +291,16 @@ Albo zeskanuj telefonem:
 
 ### Licencja
 
-[MIT](LICENSE). Plik `extruget.exe` zawiera Node.js, który ma [własną licencję](https://github.com/nodejs/node/blob/main/LICENSE).
+[MIT z dopiskiem Commons Clause](LICENSE). W skrócie:
+
+- Możesz używać Extrugeta za darmo, także jeśli sprzedajesz wydruki.
+- Możesz go zmieniać i udostępniać za darmo, o ile zostawisz tekst licencji.
+- Nie możesz sprzedawać samego Extrugeta, jego przerobionej wersji ani płatnego hostingu czy wsparcia do niego.
+
+Kod jest publiczny, ale przez zakaz sprzedaży nie jest to licencja „open source” w ścisłym znaczeniu. Wersje 1.0.0 i 1.0.1 wyszły na zwykłej licencji MIT i tak zostaje.
+
+Wiążący jest angielski tekst w pliku [LICENSE](LICENSE).
+
+Plik `extruget.exe` zawiera Node.js, który ma [własną licencję](https://github.com/nodejs/node/blob/main/LICENSE).
 
 Projekt nie jest powiązany z Bambu Lab ani z OrcaSlicerem.

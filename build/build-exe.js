@@ -27,7 +27,7 @@ function brand(file) {
   fs.writeFileSync(file, signed ? b.subarray(0, at) : b);
   fs.writeFileSync(path.join(WORK, 'version.bin'), versionInfo({
     CompanyName: 'Extruget', FileDescription: 'Extruget', FileVersion: VERSION, InternalName: 'extruget',
-    LegalCopyright: 'Extruget contributors, MIT license. Contains Node.js ' + process.versions.node + '.',
+    LegalCopyright: 'Thrants, MIT + Commons Clause. Contains Node.js ' + process.versions.node + '.',
     OriginalFilename: 'extruget.exe', ProductName: 'Extruget', ProductVersion: VERSION,
   }));
   execFileSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'set-resources.ps1'),
