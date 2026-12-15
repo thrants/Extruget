@@ -6,6 +6,17 @@
 
 Prosta aplikacja do prowadzenia domowej drukarni 3D: szpule filamentu, wydruki, koszty i sprzedaż. Działa w przeglądarce (także na telefonie), dane trzyma u Ciebie w jednym pliku bazy.
 
+![Szpule: kształt oznacza materiał, obwódka pokazuje, ile zostało](docs/screenshots/spools-pl.png)
+
+![Podsumowanie: koszty miesiąc po miesiącu, drukarki i sprzedaż](docs/screenshots/summary-pl.png)
+
+<p>
+  <img src="docs/screenshots/phone-pl.png" width="280" alt="Ekran startowy na telefonie">
+  <img src="docs/screenshots/phone-spools-pl.png" width="280" alt="Szpule na telefonie">
+</p>
+
+<sub>Dane na zrzutach są zmyślone.</sub>
+
 Co umie:
 
 - Wczytuje plik `.gcode.3mf` z Bambu Studio albo OrcaSlicera i sam odczytuje gramy każdego filamentu, czas druku, miniaturę i model drukarki. Potem dopasowuje filamenty z pliku do szpul, które masz na półce.

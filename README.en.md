@@ -6,6 +6,17 @@
 
 A small web app for running a home 3D printing setup: filament spools, prints, costs and sales. It runs in the browser (phone included) and keeps all data on your own machine in a single database file.
 
+![Spools: the shape shows the material, the ring shows how much is left](docs/screenshots/spools-en.png)
+
+![Summary: monthly costs, printers and sales](docs/screenshots/summary-en.png)
+
+<p>
+  <img src="docs/screenshots/phone-en.png" width="280" alt="Home screen on a phone">
+  <img src="docs/screenshots/phone-spools-en.png" width="280" alt="Spools on a phone">
+</p>
+
+<sub>The data in the screenshots is made up.</sub>
+
 What it does:
 
 - Reads `.gcode.3mf` files from Bambu Studio or OrcaSlicer: grams per filament, print time, thumbnail and printer model. It then matches each filament in the file to a spool on your shelf.
