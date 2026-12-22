@@ -10,6 +10,8 @@ A small web app for running a home 3D printing setup: filament spools, prints, c
 
 ![Spools: the shape shows the material, the ring shows how much is left](docs/screenshots/spools-en.png)
 
+![Project: total cost, print time, failed prints and purchases](docs/screenshots/project-en.png)
+
 ![Summary: monthly costs, printers and sales](docs/screenshots/summary-en.png)
 
 <p>
@@ -162,6 +164,8 @@ This project is not affiliated with Bambu Lab or OrcaSlicer.
 Prosta aplikacja do prowadzenia domowej drukarni 3D: szpule filamentu, wydruki, koszty i sprzedaż. Działa w przeglądarce (także na telefonie), dane trzyma u Ciebie w jednym pliku bazy.
 
 ![Szpule: kształt oznacza materiał, obwódka pokazuje, ile zostało](docs/screenshots/spools-pl.png)
+
+![Projekt: koszt razem, czas druku, nieudane wydruki i zakupy](docs/screenshots/project-pl.png)
 
 ![Podsumowanie: koszty miesiąc po miesiącu, drukarki i sprzedaż](docs/screenshots/summary-pl.png)
 
