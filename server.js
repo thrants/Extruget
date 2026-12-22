@@ -244,7 +244,7 @@ async function api(req, res, url, user) {
 
   if (p === '/state' && m === 'GET') {
     return send(res, 200, {
-      settings: store.settings(), spools: store.spools(), locations: store.locations(), tares: store.tares(),
+      settings: store.settings(), spools: store.spools(), locations: store.locations(), spool_types: store.spoolTypes(), projects: store.projectPicks(),
       recent: store.prints({ limit: 6 }), next_print: store.nextId('prints', 'P'), gcode_dir: !!GCODE_DIR,
       printers: store.printers(), default_printer: store.defaultPrinterId(),
     });
@@ -290,8 +290,10 @@ async function api(req, res, url, user) {
         if (f.spool_id && !store.one('SELECT id FROM spools WHERE id = ?', f.spool_id)) fail(400, `Nie ma szpuli ${f.spool_id}`);
       }
     }
+    for (const d of list) if (d.project_id != null && !store.one('SELECT id FROM projects WHERE id = ?', d.project_id)) fail(400, 'Nie ma takiego projektu');
     let projectId = null;
-    if (list.length > 1 && b.project_name) projectId = store.newProject(String(b.project_name), list[0].file_name);
+    if (String(b.new_project || '').trim()) projectId = store.newProject(String(b.new_project).trim(), list[0].file_name);
+    else if (list.length > 1 && b.project_name) projectId = store.newProject(String(b.project_name), list[0].file_name);
     const ids = [];
     for (const d of list) {
       const thumb = d.upload_token ? uploadThumb(d.upload_token, d.plate) : null;
@@ -300,6 +302,46 @@ async function api(req, res, url, user) {
       ids.push(id);
     }
     return send(res, 200, { ids });
+  }
+
+  // projekty
+  if (p === '/projects' && m === 'GET') return send(res, 200, store.projects().map(({ prints, extras, ...x }) => x));
+  if (p === '/projects' && m === 'POST') {
+    const b = await readJson(req);
+    const name = String(b.name || '').trim();
+    if (!name) fail(400, 'Podaj nazwę projektu');
+    try { return send(res, 200, { id: store.createProject(name, b.print_ids || []) }); } catch (e) { fail(400, e.message); }
+  }
+  if ((g = /^\/projects\/(\d+)(?:\/(prints|extras)(?:\/(P?\d+))?)?$/.exec(p))) {
+    const [, id, sub, item] = g;
+    if (!store.one('SELECT id FROM projects WHERE id = ?', +id)) fail(404, 'Nie ma takiego projektu');
+    if (!sub && m === 'GET') return send(res, 200, store.project(id));
+    if (!sub && m === 'DELETE') { store.deleteProject(+id); return send(res, 200, { ok: true }); }
+    if (!sub && m === 'PATCH') {
+      const b = await readJson(req);
+      if (b.name !== undefined) {
+        if (!String(b.name).trim()) fail(400, 'Podaj nazwę projektu');
+        store.run('UPDATE projects SET name = ? WHERE id = ?', String(b.name).trim(), +id);
+      }
+      if (b.done !== undefined) store.run('UPDATE projects SET done = ? WHERE id = ?', b.done ? 1 : 0, +id);
+      return send(res, 200, { ok: true });
+    }
+    if (sub === 'prints' && !item && m === 'POST') {
+      const b = await readJson(req);
+      try { store.tx(() => store.assignPrints(+id, b.print_ids || [])); } catch (e) { fail(400, e.message); }
+      return send(res, 200, { ok: true });
+    }
+    if (sub === 'prints' && item && m === 'DELETE') { store.run('UPDATE prints SET project_id = NULL WHERE id = ? AND project_id = ?', item, +id); return send(res, 200, { ok: true }); }
+    if (sub === 'extras' && !item && m === 'POST') {
+      const b = await readJson(req);
+      const label = String(b.label || '').trim(); const amount = +b.amount || 0; const hrs = +b.hours || 0;
+      if (!label) fail(400, 'Wpisz, co to było');
+      if (amount < 0 || hrs < 0 || !(amount || hrs)) fail(400, 'Podaj kwotę albo czas');
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(b.date || '') ? b.date : new Date().toISOString().slice(0, 10);
+      store.run('INSERT INTO project_extras(project_id, date, label, amount, hours) VALUES (?,?,?,?,?)', +id, date, label, amount, hrs);
+      return send(res, 200, { ok: true });
+    }
+    if (sub === 'extras' && item && m === 'DELETE') { store.run('DELETE FROM project_extras WHERE id = ? AND project_id = ?', +item, +id); return send(res, 200, { ok: true }); }
   }
   if ((g = /^\/thumb\/(P\d+)$/.exec(p)) && m === 'GET') {
     const f = path.join(THUMBS, `${g[1]}.png`);
@@ -348,7 +390,7 @@ async function api(req, res, url, user) {
   }
   if ((g = /^\/spools\/(F\d+)\/weigh$/.exec(p)) && m === 'POST') {
     const b = await readJson(req);
-    try { return send(res, 200, store.weighSpool(g[1], +b.gross, +b.tare)); } catch (e) { fail(400, e.message); }
+    try { return send(res, 200, store.weighSpool(g[1], b)); } catch (e) { fail(400, e.message); }
   }
   if ((g = /^\/spools\/(F\d+)\/again$/.exec(p)) && m === 'POST') {
     const s = store.spool(g[1]) || fail(404, 'Nie ma takiej szpuli');
@@ -356,12 +398,30 @@ async function api(req, res, url, user) {
     return send(res, 200, { ids: store.saveSpool({ ...s, price: b.price ?? s.price, bought: undefined, notes: '' }, 1) });
   }
 
+  // puste szpule (typy i wagi)
+  if (p === '/spool-types' && m === 'POST') {
+    const b = await readJson(req);
+    try { return send(res, 200, store.saveSpoolType(null, b)); } catch (e) { fail(400, e.message); }
+  }
+  if ((g = /^\/spool-types\/(\d+)$/.exec(p))) {
+    if (m === 'PATCH') {
+      const b = await readJson(req);
+      try { return send(res, 200, store.saveSpoolType(+g[1], b)); } catch (e) { fail(400, e.message); }
+    }
+    if (m === 'DELETE') { store.deleteSpoolType(+g[1]); return send(res, 200, { ok: true }); }
+  }
+
   // miejsca przechowywania i wilgotność
   if (p === '/locations' && m === 'POST') {
     const b = await readJson(req);
-    if (!String(b.name || '').trim()) fail(400, 'Podaj nazwę miejsca');
-    store.run('INSERT INTO locations(name, kind) VALUES (?, ?)', b.name.trim(), ['dryer', 'ams', 'box', 'open'].includes(b.kind) ? b.kind : 'box');
-    return send(res, 200, store.locations());
+    try { store.saveLocation(null, b); return send(res, 200, store.locations()); } catch (e) { fail(400, e.message); }
+  }
+  if ((g = /^\/locations\/(\d+)$/.exec(p)) && (m === 'PATCH' || m === 'DELETE')) {
+    const b = await readJson(req);
+    try {
+      if (m === 'PATCH') store.saveLocation(+g[1], b); else store.deleteLocation(+g[1], +b.move_to || null);
+      return send(res, 200, store.locations());
+    } catch (e) { fail(400, e.message); }
   }
   if ((g = /^\/locations\/(\d+)\/humidity$/.exec(p))) {
     if (m === 'GET') return send(res, 200, store.humidityLog(+g[1]));
@@ -386,7 +446,7 @@ async function api(req, res, url, user) {
   if (p === '/summary' && m === 'GET') return send(res, 200, store.summary({ printer: +url.searchParams.get('printer') || null }));
   if (p === '/export' && m === 'GET') {
     const dump = {};
-    for (const t of ['settings', 'energy_rates', 'printers', 'locations', 'humidity_log', 'spools', 'tares', 'projects', 'prints', 'print_filaments', 'sales', 'sale_items', 'match_memory']) dump[t] = store.all(`SELECT * FROM ${t}`);
+    for (const t of ['settings', 'energy_rates', 'printers', 'locations', 'humidity_log', 'spools', 'tares', 'spool_types', 'projects', 'project_extras', 'prints', 'print_filaments', 'sales', 'sale_items', 'match_memory']) dump[t] = store.all(`SELECT * FROM ${t}`);
     res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Disposition': `attachment; filename="extruget-${new Date().toISOString().slice(0, 10)}.json"` });
     return res.end(JSON.stringify(dump, null, 1));
   }

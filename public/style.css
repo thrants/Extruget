@@ -159,3 +159,17 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
 .palette button.on { border-color: #fff; }
 .hint { display: flex; gap: 8px; align-items: flex-start; background: rgba(239,159,39,.1); border-radius: 9px; padding: 8px 10px; font-size: 12.5px; color: #f5c77e; }
 .hint.info { background: rgba(55,138,221,.1); color: #9cc6f0; }
+
+/* projekty */
+.tabs { margin-bottom: 12px; }
+.tabs a { padding: 6px 14px; border-radius: 7px; text-decoration: none; color: var(--mut2); }
+.tabs a.on { background: var(--card2); color: var(--text); }
+.folder { display: flex; align-items: center; justify-content: center; }
+.folder svg { width: 24px; height: 24px; fill: none; stroke: var(--mut); stroke-width: 1.6; stroke-linejoin: round; }
+.prow { display: flex; align-items: center; gap: 8px; border-bottom: 0.5px solid var(--line); }
+.prow:last-child { border-bottom: 0; }
+.prow .li { flex: 1; min-width: 0; border-bottom: 0; }
+.picklist { max-height: 42vh; overflow: auto; }
+.picklist .li { cursor: pointer; }
+.cands { min-width: 0; }
+.cands select { max-width: 100%; }

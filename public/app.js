@@ -46,7 +46,13 @@ const AMS = () => ({ none: T('bez AMS'), ams: 'AMS', ams_lite: 'AMS Lite', ams_2
 const PRINTER_MODELS = ['Bambu Lab A1 mini', 'Bambu Lab A1', 'Bambu Lab P1P', 'Bambu Lab P1S', 'Bambu Lab P2S', 'Bambu Lab X1 Carbon', 'Bambu Lab X1E', 'Bambu Lab H2D',
   'Prusa MK4S', 'Prusa CORE One', 'Prusa MINI+', 'Creality K1C', 'Creality K2 Plus', 'Creality Ender-3 V3', 'Elegoo Centauri Carbon', 'Anycubic Kobra 3', 'Qidi Q1 Pro', 'Voron 2.4'];
 const FINISHES = ['Basic', 'Matt', 'Silk', 'Glow', 'Galaxy', 'Marble', 'Wood', 'CF'];
-const LOC_KIND = () => ({ dryer: T('Suszarka'), ams: T('Komora AMS'), box: T('Pojemnik'), open: T('Na wierzchu') });
+const LOC_KIND = () => ({ dryer: T('Suszarka'), ams: T('Komora AMS'), box: T('Pojemnik'), bag: T('Worek na filamenty'), open: T('Na wierzchu') });
+const SPOOL_KIND = () => ({ '': T('nie podano'), plastic: T('plastikowa'), card: T('tekturowa') });
+const typeName = (t) => [t.brand, t.kind && SPOOL_KIND()[t.kind], t.note].filter(Boolean).join(' · ');
+// odmiana po liczbie: 1 szpula, 2 szpule, 5 szpul (po angielsku wystarczy 1 / więcej)
+const plural = (n, one, few, many) => T(n === 1 ? one : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? few : many, { n });
+const nSpools = (n) => plural(n, '{n} szpula', '{n} szpule', '{n} szpul');
+const nPrints = (n) => plural(n, '{n} wydruk', '{n} wydruki', '{n} wydruków');
 const PALETTE = [['Czarny', '#1A1A1A'], ['Biały', '#F4F3EE'], ['Szary', '#8E9089'], ['Czerwony', '#E02424'], ['Pomarańczowy', '#F07A1A'], ['Żółty', '#F2D21B'],
   ['Zielony', '#3B8C2A'], ['Miętowy', '#1D9E75'], ['Niebieski', '#2B5FC4'], ['Granatowy', '#2B3A8C'], ['Błękitny', '#9CC9E8'], ['Fioletowy', '#7B4FB5'],
   ['Różowy', '#ED93B1'], ['Brązowy', '#7A4A2A'], ['Beżowy', '#E8DFC8'], ['Złoty', '#C9A23A'], ['Srebrny', '#B8BBC0'], ['Gradient', 'grad']];
@@ -313,7 +319,7 @@ async function pickFromNas() {
 function fileDraft(r) {
   const multi = r.plates.length > 1;
   return {
-    mode: 'file', token: r.token, name: r.name, file_name: r.file_name, date: today(), project_name: r.name,
+    mode: 'file', token: r.token, name: r.name, file_name: r.file_name, date: today(), project_name: r.name, project_sel: multi ? 'new' : '',
     printer_id: r.printer_id || S?.default_printer || null, file_printer: r.printer,
     plates: r.plates.map((p) => ({
       include: true, plate: p.plate, name: multi ? `${r.name} – ${p.name || T('tacka {n}', { n: p.plate })}` : r.name, hours: p.hours, full_hours: p.hours,
@@ -324,12 +330,12 @@ function fileDraft(r) {
   };
 }
 function manualDraft() {
-  return { mode: 'manual', name: '', date: today(), printer_id: S?.default_printer || null, plates: [{ include: true, name: '', hours: 1, full_hours: 1, layer: 0.2, objects: [], status: 'ok', progress: 100, reason: '', pieces: 1, notes: '', filaments: [{ spool_id: null, grams: 0, full_grams: 0, state: 'chosen', manual: true }] }], sale: null };
+  return { mode: 'manual', name: '', date: today(), project_sel: '', project_name: '', printer_id: S?.default_printer || null, plates: [{ include: true, name: '', hours: 1, full_hours: 1, layer: 0.2, objects: [], status: 'ok', progress: 100, reason: '', pieces: 1, notes: '', filaments: [{ spool_id: null, grams: 0, full_grams: 0, state: 'chosen', manual: true }] }], sale: null };
 }
 function editDraft(p) {
   return {
-    mode: 'edit', id: p.id, name: p.name, date: p.date, printer_id: p.printer_id,
-    plates: [{ include: true, plate: p.plate, project_id: p.project_id, file_name: p.file_name, name: p.name, hours: p.hours, full_hours: Math.round((p.progress < 1 && p.progress > 0 ? p.hours / p.progress : p.hours) * 100) / 100, layer: p.layer, objects: [], has_thumb: p.thumb, thumbUrl: p.thumb ? `/api/thumb/${p.id}` : null,
+    mode: 'edit', id: p.id, name: p.name, date: p.date, printer_id: p.printer_id, project_sel: p.project_id ? String(p.project_id) : '', project_name: '',
+    plates: [{ include: true, plate: p.plate, file_name: p.file_name, name: p.name, hours: p.hours, full_hours: Math.round((p.progress < 1 && p.progress > 0 ? p.hours / p.progress : p.hours) * 100) / 100, layer: p.layer, objects: [], has_thumb: p.thumb, thumbUrl: p.thumb ? `/api/thumb/${p.id}` : null,
       status: p.status, progress: Math.round((p.progress ?? 1) * 100), reason: p.reason || '', pieces: p.pieces || 1, notes: p.notes || '', other_cost: p.other_cost,
       filaments: p.filaments.map((f) => ({ ...f, full_grams: Math.round((p.progress < 1 && p.progress > 0 ? f.grams / p.progress : f.grams) * 100) / 100, state: 'chosen', manual: !f.f_type, orig: { spool_id: f.spool_id, grams: f.grams } })) }],
     sale: null,
@@ -350,7 +356,15 @@ function applyProgress(pl) {
 }
 
 async function viewNew(v) {
-  if (!S || (draft && !draft.loaded)) { await loadState(); if (draft) draft.loaded = true; }
+  if (!S || (draft && !draft.loaded)) {
+    await loadState();
+    if (draft) {
+      draft.loaded = true;
+      // ten sam model był już w trwającym projekcie: podpowiedz ten projekt
+      const hit = draft.mode === 'file' && !draft.project_sel && S.projects.find((x) => !x.done && x.names.includes(draft.name));
+      if (hit) { draft.project_sel = String(hit.id); draft.project_hint = true; }
+    }
+  }
   if (!draft) {
     v.innerHTML = `<div class="head"><h1>${T('Dodaj wydruk')}</h1></div><div class="card"><div class="drop" id="drop" tabindex="0" role="button"><b>${T('Upuść plik .gcode.3mf')}</b><span class="mut">${T('albo kliknij, żeby wybrać')}</span></div>
       <input type="file" id="file" accept=".3mf" hidden><div style="display:flex;gap:8px;margin-top:10px">${S.gcode_dir ? `<button class="btn" id="nas">${T('Z folderu z plikami')}</button>` : ''}<button class="btn" id="manual">${T('Wpisz ręcznie')}</button></div></div>`;
@@ -378,8 +392,12 @@ async function viewNew(v) {
       <div class="card">
         ${d.file_name ? `<div class="mut" style="margin-bottom:8px">${T('Plik:')} ${esc(d.file_name)}</div>` : ''}
         <div class="row2">
-          <label class="f"><span>${multi ? T('Nazwa projektu') : T('Nazwa')}</span><input type="text" id="d-name" value="${esc(multi ? d.project_name : d.plates[0].name || d.name)}" placeholder="${T('np. Pojemnik na baterie')}"></label>
+          ${multi ? '' : `<label class="f"><span>${T('Nazwa')}</span><input type="text" id="d-name" value="${esc(d.plates[0].name || d.name)}" placeholder="${T('np. Pojemnik na baterie')}"></label>`}
           <label class="f"><span>${T('Data')}</span><input type="date" id="d-date" value="${esc(d.date)}"></label>
+          <label class="f"><span>${T('Projekt')}${d.project_hint ? ' ' + T('(podpowiedziany)') : ''}</span><select id="d-proj"><option value="">${T('bez projektu')}</option>
+            ${S.projects.filter((x) => !x.done || String(x.id) === d.project_sel).map((x) => `<option value="${x.id}" ${String(x.id) === d.project_sel ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}
+            <option value="new" ${d.project_sel === 'new' ? 'selected' : ''}>+ ${T('nowy projekt…')}</option></select></label>
+          ${d.project_sel === 'new' ? `<label class="f"><span>${T('Nazwa nowego projektu')}</span><input type="text" id="d-pname" value="${esc(d.project_name)}" placeholder="${T('np. Szuflada kuchenna')}"></label>` : ''}
         </div>
         <div class="row2" style="margin-top:10px;align-items:end">
           <label class="f"><span>${T('Drukarka')}</span>${printerChoices.length ? `<select id="d-printer">${printerChoices.map((p) => `<option value="${p.id}" ${p.id === +d.printer_id ? 'selected' : ''}>${esc(p.name)}${p.retired ? ' ' + T('(wycofana)') : ''}</option>`).join('')}</select>`
@@ -387,7 +405,7 @@ async function viewNew(v) {
           <div class="mut">${pr ? `${esc(printerLine(pr))} · ${T('prąd {x}/h', { x: money(pr.watts / 1000 * rateOn(d.date)) })}` : T('bez drukarki — liczę {w} W', { w: S.settings.printer_watts })}</div>
         </div>
         ${fileModel ? `<div class="${modelKnown ? 'mut' : 'hint'}" style="margin-top:8px">${T('Plik pocięty dla:')} ${esc(fileModel)}${d.file_printer.nozzle ? ', ' + T('dysza {n} mm', { n: esc(d.file_printer.nozzle) }) : ''}${modelKnown ? '' : ` — ${T('nie masz takiej drukarki na liście.')} <button class="link" id="d-addmodel">${T('Dodaj ją')}</button>`}</div>` : ''}
-        ${multi ? `<div class="hint info" style="margin-top:10px">${T('Plik ma {n} tacek — każda zapisze się jako osobny wydruk w jednym projekcie. Odznacz tacki, których nie drukowałeś.', { n: d.plates.length })}</div>` : ''}
+        ${multi ? `<div class="hint info" style="margin-top:10px">${T('Plik ma {n} tacek — każda zapisze się jako osobny wydruk. Odznacz tacki, których nie drukowałeś.', { n: d.plates.length })}</div>` : ''}
       </div>
       ${d.plates.map((pl, i) => {
         const c = plateCost(pl, d.printer_id, d.date);
@@ -443,7 +461,9 @@ async function viewNew(v) {
 
   // zdarzenia
   $('#cancel', v).addEventListener('click', () => { const back = d.mode === 'edit' ? `#/wydruk/${d.id}` : '#/'; draft = null; location.hash = back; });
-  $('#d-name', v).addEventListener('input', (e) => { if (multi) d.project_name = e.target.value; else { d.plates[0].name = e.target.value; d.name = e.target.value; } });
+  $('#d-name', v)?.addEventListener('input', (e) => { d.plates[0].name = e.target.value; d.name = e.target.value; });
+  $('#d-proj', v).addEventListener('change', (e) => { d.project_sel = e.target.value; d.project_hint = false; render(); });
+  $('#d-pname', v)?.addEventListener('input', (e) => { d.project_name = e.target.value; });
   $('#d-date', v).addEventListener('change', (e) => { d.date = e.target.value; render(); });
   $('#d-printer', v)?.addEventListener('change', (e) => { d.printer_id = +e.target.value; render(); });
   const afterPrinter = async (id) => { await loadState(); d.printer_id = id; render(); };
@@ -515,13 +535,15 @@ async function saveDraft() {
     if (!String(pl.name || d.name || '').trim()) throw new Error(T('Podaj nazwę wydruku'));
     if (pl.filaments.some((f) => (+f.grams || 0) > 0 && !f.spool_id)) throw new Error(T('Wybierz szpulę dla każdego filamentu'));
   }
+  const isNew = d.project_sel === 'new';
+  if (isNew && !String(d.project_name || '').trim()) throw new Error(T('Podaj nazwę nowego projektu'));
   const prints = plates.map((pl) => ({
     id: d.mode === 'edit' ? d.id : undefined, date: d.date, name: (pl.name || d.name).trim(), printer_id: d.printer_id || null, hours: pl.hours, layer: pl.layer === '' ? null : +pl.layer,
     status: pl.status, reason: pl.status === 'failed' ? pl.reason : '', progress: pl.status === 'failed' ? pl.progress / 100 : 1, pieces: +pl.pieces || 1,
-    plate: pl.plate ?? null, project_id: pl.project_id ?? null, file_name: d.file_name || pl.file_name || '', notes: pl.notes, other_cost: pl.other_cost || 0,
+    plate: pl.plate ?? null, project_id: d.project_sel && !isNew ? +d.project_sel : null, file_name: d.file_name || pl.file_name || '', notes: pl.notes, other_cost: pl.other_cost || 0,
     upload_token: d.token, filaments: pl.filaments.filter((f) => (+f.grams || 0) > 0).map((f, i) => ({ slot: f.slot ?? i + 1, spool_id: f.spool_id, grams: +f.grams, f_type: f.f_type, f_color: f.f_color, f_profile: f.f_profile, f_vendor: f.f_vendor })),
   }));
-  const r = await api('POST', '/prints', { project_name: d.project_name, prints });
+  const r = await api('POST', '/prints', { new_project: isNew ? d.project_name.trim() : undefined, prints });
   if (d.sale && +d.sale.price >= 0 && d.sale.price !== '') {
     await api('POST', '/sales', { date: d.date, price: +d.sale.price, buyer: d.sale.buyer, channel: d.sale.channel, items: r.ids.map((id, i) => ({ print_id: id, qty: +prints[i].pieces || 1, label: prints[i].name })) });
   }
@@ -552,7 +574,7 @@ async function viewPrints(v) {
     $('#rows', v).innerHTML = rows.slice(0, 300).map(printRow).join('') || `<p class="mut">${T('Nic nie pasuje')}</p>`;
     $('#cnt', v).textContent = T('{a} z {b}', { a: rows.length, b: list.length });
   };
-  v.innerHTML = `<div class="head"><h1>${T('Wydruki')}</h1><span class="mut" id="cnt"></span><div class="right"><a class="btn primary" href="#/nowy">+ ${T('Dodaj')}</a></div></div>
+  v.innerHTML = `<div class="head"><h1>${T('Wydruki')}</h1><span class="mut" id="cnt"></span><div class="right"><a class="btn primary" href="#/nowy">+ ${T('Dodaj')}</a></div></div>${printTabs('wydruki')}
     <div class="card"><div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px">
       <input type="text" id="q" placeholder="${T('Szukaj nazwy albo P123')}" value="${esc(q)}" style="max-width:280px">
       <div class="chips">${[['all', T('Wszystkie')], ['ok', T('Udane')], ['failed', T('Nieudane')], ['stock', T('Niesprzedane')]].map(([k, l]) => `<button class="chip${k === filt ? ' on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
@@ -565,7 +587,7 @@ async function viewPrints(v) {
 }
 
 async function viewPrint(v, id) {
-  if (!S) await loadState();
+  await loadState();
   const p = await api('GET', `/prints/${id}`);
   const sales = (await api('GET', '/sales')).filter((s) => s.items.some((it) => it.print_id === id));
   v.innerHTML = `<div class="head"><a class="link" href="#/wydruki">← ${T('Wydruki')}</a></div>
@@ -573,7 +595,7 @@ async function viewPrint(v, id) {
       <div class="right"><button class="btn" id="edit">${T('Edytuj')}</button><a class="btn" href="#/sprzedaz/nowa/${p.id}">${T('Sprzedaj')}</a></div></div>
     <div class="grid2">
       <div class="card" style="display:flex;gap:16px;align-items:flex-start">${printThumb(p, 'thumb big')}
-        <table><tr><th>${T('Data')}</th><td>${dshort(p.date)}</td></tr>${p.printer ? `<tr><th>${T('Drukarka')}</th><td>${esc(p.printer.name)}</td></tr>` : ''}<tr><th>${T('Czas')}</th><td>${hours(p.hours)}</td></tr><tr><th>Filament</th><td>${grams(p.grams)}</td></tr>
+        <table>${p.project_id ? `<tr><th>${T('Projekt')}</th><td><a class="link" href="#/projekt/${p.project_id}">${esc(S.projects.find((x) => x.id === p.project_id)?.name || '')}</a></td></tr>` : ''}<tr><th>${T('Data')}</th><td>${dshort(p.date)}</td></tr>${p.printer ? `<tr><th>${T('Drukarka')}</th><td>${esc(p.printer.name)}</td></tr>` : ''}<tr><th>${T('Czas')}</th><td>${hours(p.hours)}</td></tr><tr><th>Filament</th><td>${grams(p.grams)}</td></tr>
         ${p.layer ? `<tr><th>${T('Warstwa')}</th><td>${p.layer} mm</td></tr>` : ''}<tr><th>${T('Sztuk')}</th><td>${p.pieces}${p.sold_qty ? ' · ' + T('sprzedane {n}', { n: p.sold_qty }) : ''}</td></tr>
         ${p.reason ? `<tr><th>${T('Powód')}</th><td>${esc(reasonLabel(p.reason))}</td></tr>` : ''}${p.notes ? `<tr><th>${T('Notatka')}</th><td>${esc(p.notes)}</td></tr>` : ''}
         ${p.file_name ? `<tr><th>${T('Plik')}</th><td style="word-break:break-all">${esc(p.file_name)}</td></tr>` : ''}</table></div>
@@ -584,6 +606,98 @@ async function viewPrint(v, id) {
         ${sales.length ? `<h2 style="margin-top:14px">${T('Sprzedaż')}</h2>${sales.map((s) => `<a class="li" href="#/sprzedaz">${s.id} · ${dshort(s.date)} ${esc(s.buyer)}<span class="r" style="margin-left:auto">${money(s.price)}</span></a>`).join('')}` : ''}
       </div></div>`;
   $('#edit', v).addEventListener('click', () => { draft = editDraft(p); location.hash = '#/nowy'; });
+}
+
+// ---------- projekty ----------
+const printTabs = (on) => `<div class="seg tabs"><a class="${on === 'wydruki' ? 'on' : ''}" href="#/wydruki">${T('Wszystkie wydruki')}</a><a class="${on === 'projekty' ? 'on' : ''}" href="#/projekty">${T('Projekty')}</a></div>`;
+const dspan = (a, b) => (!a ? T('jeszcze pusty') : a === b ? dshort(a) : `${dshort(a)} – ${dshort(b)}`);
+
+async function viewProjects(v) {
+  const list = await api('GET', '/projects');
+  if (!S) await loadState();
+  const row = (p) => `<a class="li" href="#/projekt/${p.id}">${p.thumb_id ? `<img class="thumb" src="/api/thumb/${p.thumb_id}" alt="" loading="lazy">` : '<div class="thumb folder"><svg viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></svg></div>'}
+    <div class="grow"><div class="t">${esc(p.name)}</div><div class="mut">${nPrints(p.count)}${p.failed ? ` (${T('{n} nieud.', { n: p.failed })})` : ''} · ${dspan(p.first, p.last)}</div></div>
+    <div class="r">${money(p.cost)}<div class="mut">${hours(p.hours)}</div></div></a>`;
+  const open = list.filter((p) => !p.done); const done = list.filter((p) => p.done);
+  v.innerHTML = `<div class="head"><h1>${T('Wydruki')}</h1><div class="right"><button class="btn primary" id="newp">+ ${T('Nowy projekt')}</button></div></div>${printTabs('projekty')}
+    <div class="stack"><div class="card"><h2>${T('W toku')}</h2><div class="list">${open.map(row).join('') || `<p class="mut">${T('Nie masz teraz projektu w toku. Załóż nowy i zaznacz wydruki, które do niego należą, także te sprzed miesięcy.')}</p>`}</div></div>
+    ${done.length ? `<div class="card"><h2>${T('Skończone')}</h2><div class="list">${done.map(row).join('')}</div></div>` : ''}</div>`;
+  $('#newp', v).addEventListener('click', () => guard(() => pickPrints(null)));
+}
+
+// okno: nowy projekt albo dokładanie wydruków do istniejącego
+async function pickPrints(project) {
+  const [all] = await Promise.all([api('GET', '/prints'), loadState()]);
+  const list = all.filter((p) => !project || p.project_id !== project.id);
+  const sel = new Set();
+  modal(`<h2>${project ? T('Dodaj wydruki do projektu') : T('Nowy projekt')}</h2><div class="stack">
+    ${project ? '' : `<label class="f"><span>${T('Nazwa projektu')}</span><input type="text" id="pn" placeholder="${T('np. Szuflada kuchenna')}"></label>`}
+    <label class="f"><span>${T('Które wydruki?')}</span><input type="text" id="ps" placeholder="${T('Szukaj nazwy albo P123')}"></label>
+    <div class="list picklist" id="pl"></div></div>
+    <div class="acts"><button class="btn" data-close>${T('Anuluj')}</button><button class="btn primary" id="ok"></button></div>`, (m, close) => {
+    const label = () => {
+      $('#ok', m).textContent = project ? `${T('Dodaj')} ${sel.size || ''}`.trim() : sel.size ? T('Załóż ({x})', { x: nPrints(sel.size) }) : T('Załóż pusty');
+      $('#ok', m).disabled = !!project && !sel.size;
+    };
+    const draw = () => {
+      const q = $('#ps', m).value.trim().toLowerCase();
+      $('#pl', m).innerHTML = list.filter((p) => sel.has(p.id) || !q || p.name.toLowerCase().includes(q) || p.id.toLowerCase() === q).map((p) => {
+        const other = p.project_id && S.projects.find((x) => x.id === p.project_id);
+        return `<label class="li"><input type="checkbox" value="${p.id}" ${sel.has(p.id) ? 'checked' : ''}><div class="grow"><div class="t">${esc(p.name)}</div>
+          <div class="mut">${p.id} · ${dshort(p.date)}${p.status === 'failed' ? ' · ' + T('nieudany') : ''}${other ? ' · ' + T('teraz w: {name}', { name: esc(other.name) }) : ''}</div></div><div class="r mut">${money(p.cost.total)}</div></label>`;
+      }).join('') || `<p class="mut">${T('Nic nie pasuje')}</p>`;
+    };
+    $('#ps', m).addEventListener('input', draw);
+    $('#pl', m).addEventListener('change', (e) => { if (e.target.checked) sel.add(e.target.value); else sel.delete(e.target.value); label(); });
+    $('#ok', m).addEventListener('click', () => guard(async () => {
+      const ids = [...sel];
+      const id = project ? project.id : (await api('POST', '/projects', { name: $('#pn', m).value, print_ids: ids })).id;
+      if (project) await api('POST', `/projects/${id}/prints`, { print_ids: ids });
+      close(); go(`#/projekt/${id}`);
+    }));
+    draw(); label();
+  });
+}
+
+async function viewProject(v, id) {
+  if (!S) await loadState();
+  const p = await api('GET', `/projects/${id}`);
+  const tile = (l, val, sub) => `<div class="tile"><div class="mut">${l}</div><div class="v">${val}</div><div class="mut">${sub}</div></div>`;
+  v.innerHTML = `<div class="head"><a class="link" href="#/projekty">← ${T('Projekty')}</a></div>
+    <div class="head"><h1>${esc(p.name)}</h1>${p.done ? `<span class="pill ok">${T('skończony')}</span>` : `<span class="pill info">${T('w toku')}</span>`}<span class="mut">${dspan(p.first, p.last)}</span>
+      <div class="right"><button class="btn" id="done">${p.done ? T('Wznów') : T('Skończony')}</button><button class="btn" id="edit">${T('Edytuj')}</button></div></div>
+    <div class="stack">
+      <div class="tiles">
+        ${tile(T('Razem wydane'), money(p.cost), p.extra_cost ? T('druk {a} + zakupy {b}', { a: money(p.print_cost), b: money(p.extra_cost) }) : T('filament i prąd'))}
+        ${tile(T('Czas druku'), hours(p.hours), `${nPrints(p.count)} · ${grams(p.grams)}`)}
+        ${tile(T('Twój czas'), p.own_hours ? hours(p.own_hours) : '—', p.own_hours ? T('projektowanie, montaż itd.') : T('dopisz niżej, jeśli chcesz'))}
+        ${tile(T('W tym nieudane'), p.failed ? money(p.failed_cost) : '—', p.failed ? `${nPrints(p.failed)} · ${hours(p.failed_hours)}` : p.count ? T('wszystko wyszło') : '')}
+      </div>
+      <div class="card"><div class="head" style="margin-bottom:4px"><h2 style="margin:0">${T('Wydruki')}</h2><button class="btn small right" id="addp">+ ${T('dodaj wydruki')}</button></div>
+        <div class="list">${p.prints.map((x) => `<div class="prow">${printRow(x)}<button class="btn small" data-rmp="${x.id}" title="${T('Wyjmij z projektu')}" aria-label="${T('Wyjmij z projektu')}: ${x.id}">✕</button></div>`).join('') || `<p class="mut">${T('Jeszcze nic. Dodaj wydruki z listy albo wybierz ten projekt przy zapisywaniu nowego.')}</p>`}</div></div>
+      <div class="card"><div class="head" style="margin-bottom:4px"><h2 style="margin:0">${T('Zakupy i Twój czas')}</h2><button class="btn small right" id="addx">+ ${T('dopisz')}</button></div>
+        <div class="list">${p.extras.map((e) => `<div class="li"><div class="grow"><div class="t">${esc(e.label)}</div><div class="mut">${dshort(e.date)}</div></div>
+          <div class="r">${[e.amount ? money(e.amount) : '', e.hours ? hours(e.hours) : ''].filter(Boolean).join(' · ')}</div><button class="btn small" data-rmx="${e.id}" aria-label="${T('Usuń')}: ${esc(e.label)}">✕</button></div>`).join('') || `<p class="mut">${T('Np. śruby {x} albo projektowanie 2 h. Kwoty doliczą się do sumy projektu.', { x: money(3.5) })}</p>`}</div></div>
+    </div>`;
+  const reload = () => viewProject(v, id);
+  $('#done', v).addEventListener('click', () => guard(async () => { await api('PATCH', `/projects/${id}`, { done: !p.done }); reload(); }));
+  $('#addp', v).addEventListener('click', () => guard(() => pickPrints(p)));
+  $$('[data-rmp]', v).forEach((b) => b.addEventListener('click', () => guard(async () => { await api('DELETE', `/projects/${id}/prints/${b.dataset.rmp}`); toast(T('{id} wyjęty z projektu, wydruk został', { id: b.dataset.rmp })); reload(); })));
+  $$('[data-rmx]', v).forEach((b) => b.addEventListener('click', () => confirmBox(T('Usunąć ten wpis z projektu?'), T('Usuń'), async () => { await api('DELETE', `/projects/${id}/extras/${b.dataset.rmx}`); reload(); })));
+  $('#edit', v).addEventListener('click', () => modal(`<h2>${T('Projekt')}</h2><label class="f"><span>${T('Nazwa')}</span><input type="text" id="pn" value="${esc(p.name)}"></label>
+    <div class="acts"><button class="btn danger" id="del" style="margin-right:auto">${T('Usuń projekt')}</button><button class="btn" data-close>${T('Anuluj')}</button><button class="btn primary" id="ok">${T('Zapisz')}</button></div>`, (m, close) => {
+    $('#ok', m).addEventListener('click', () => guard(async () => { await api('PATCH', `/projects/${id}`, { name: $('#pn', m).value }); close(); reload(); }));
+    $('#del', m).addEventListener('click', () => { close(); confirmBox(T('Usunąć projekt „{name}”? Wydruki zostaną na liście, znikną tylko zakupy i czas dopisane do projektu.', { name: p.name }), T('Usuń projekt'), async () => { await api('DELETE', `/projects/${id}`); toast(T('Projekt usunięty')); go('#/projekty'); }); });
+  }));
+  $('#addx', v).addEventListener('click', () => modal(`<h2>${T('Zakup albo Twój czas')}</h2><div class="stack"><label class="f"><span>${T('Co?')}</span><input type="text" id="xl" placeholder="${T('np. śruby M3 albo projektowanie')}"></label>
+    <div class="row3"><label class="f"><span>${T('Kwota ({c})', { c: SYM() })}</span><input type="number" id="xa" min="0" step="0.01"></label><label class="f"><span>${T('Czas: godziny')}</span><input type="number" id="xh" min="0" step="1"></label><label class="f"><span>${T('minuty')}</span><input type="number" id="xm" min="0" step="5"></label></div>
+    <label class="f"><span>${T('Data')}</span><input type="date" id="xd" value="${today()}"></label></div>
+    <div class="acts"><button class="btn" data-close>${T('Anuluj')}</button><button class="btn primary" id="ok">${T('Dodaj')}</button></div>`, (m, close) => {
+    $('#ok', m).addEventListener('click', () => guard(async () => {
+      await api('POST', `/projects/${id}/extras`, { label: $('#xl', m).value, amount: +$('#xa', m).value || 0, hours: (+$('#xh', m).value || 0) + (+$('#xm', m).value || 0) / 60, date: $('#xd', m).value });
+      close(); reload();
+    }));
+  }));
 }
 
 // ---------- szpule ----------
@@ -601,9 +715,9 @@ async function viewSpools(v) {
       <div class="card"><div class="head" style="margin-bottom:6px"><h2 style="margin:0">${T('Gdzie leżą i jak sucho')}</h2><button class="btn small right" id="addloc">+ ${T('miejsce')}</button></div>
         <div class="list">${S.locations.map((l) => {
           const n = S.spools.filter((s) => s.location_id === l.id && !s.empty).length;
-          const silica = (l.kind === 'ams' || l.kind === 'box') && l.humidity != null && l.humidity >= st.silica_pct;
+          const silica = ['ams', 'box', 'bag'].includes(l.kind) && l.humidity != null && l.humidity >= st.silica_pct;
           const old = l.humidity_at && (Date.now() - Date.parse(l.humidity_at)) / 86400000;
-          return `<div class="li"><div class="grow"><div>${esc(l.name)} <span class="mut">${LOC_KIND()[l.kind] || ''} · ${T('{n} szpul', { n })}</span></div>
+          return `<div class="li"><div class="grow"><div>${esc(l.name)} <span class="mut">${LOC_KIND()[l.kind] || ''} · ${nSpools(n)}</span></div>
             <div class="mut">${l.humidity != null ? T('odczyt {d}', { d: dshort(l.humidity_at) }) + (old > 7 ? ' — ' + T('dawno, sprawdź') : '') : l.kind === 'open' ? T('bez osłony') : T('brak odczytu')}</div></div>
             ${silica ? `<span class="pill warn">${T('wymień silica gel')}</span>` : ''}
             ${l.kind !== 'open' ? `<div class="r" style="font-size:18px">${l.humidity != null ? l.humidity + '%' : '—'}</div><button class="btn small" data-rh="${l.id}">${T('Wpisz %')}</button>` : ''}</div>`;
@@ -620,17 +734,54 @@ async function viewSpools(v) {
       $('#ok', m).addEventListener('click', go); $('#rh', m).addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
     });
   }));
-  $('#addloc', v).addEventListener('click', () => modal(`<h2>${T('Nowe miejsce')}</h2><div class="stack"><label class="f"><span>${T('Nazwa')}</span><input type="text" id="ln" placeholder="${T('np. Pojemnik 2')}"></label>
-    <label class="f"><span>${T('Rodzaj')}</span><select id="lk">${Object.entries(LOC_KIND()).map(([k, l]) => `<option value="${k}" ${k === 'box' ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
-    <div class="acts"><button class="btn" data-close>${T('Anuluj')}</button><button class="btn primary" id="ok">${T('Dodaj')}</button></div>`, (m, close) => {
-    $('#ok', m).addEventListener('click', () => guard(async () => { await api('POST', '/locations', { name: $('#ln', m).value, kind: $('#lk', m).value }); close(); viewSpools(v); }));
-  }));
+  $('#addloc', v).addEventListener('click', () => locModal(null, () => viewSpools(v)));
+}
+
+// miejsce przechowywania: dodanie, zmiana, usunięcie (l = null: nowe)
+function locModal(l, onSaved) {
+  modal(`<h2>${l ? T('Edytuj miejsce') : T('Nowe miejsce')}</h2><div class="stack"><label class="f"><span>${T('Nazwa')}</span><input type="text" id="ln" value="${esc(l?.name || '')}" placeholder="${T('np. Pojemnik 2')}"></label>
+    <label class="f"><span>${T('Rodzaj')}</span><select id="lk">${Object.entries(LOC_KIND()).map(([k, n]) => `<option value="${k}" ${k === (l?.kind || 'box') ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+    <div class="acts">${l ? `<button class="btn danger" id="ldel" style="margin-right:auto">${T('Usuń')}</button>` : ''}<button class="btn" data-close>${T('Anuluj')}</button><button class="btn primary" id="ok">${l ? T('Zapisz') : T('Dodaj')}</button></div>`, (m, close) => {
+    $('#ok', m).addEventListener('click', () => guard(async () => {
+      await api(l ? 'PATCH' : 'POST', l ? `/locations/${l.id}` : '/locations', { name: $('#ln', m).value, kind: $('#lk', m).value });
+      close(); toast(T('Zapisano')); await onSaved();
+    }));
+    $('#ldel', m)?.addEventListener('click', () => { close(); locDeleteModal(l, onSaved); });
+  });
+}
+function locDeleteModal(l, onSaved) {
+  const n = S.spools.filter((s) => s.location_id === l.id).length;
+  modal(`<h2>${T('Usunąć „{name}”?', { name: esc(l.name) })}</h2>${n ? `<label class="f"><span>${T('Leży tu {x}. Przenieś do', { x: nSpools(n) })}</span><select id="lm"><option value="">${T('— nie wiem —')}</option>${S.locations.filter((x) => x.id !== l.id).map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></label>` : ''}
+    <p class="mut" style="margin-bottom:0">${n ? T('Szpule zostaną, zniknie tylko miejsce i jego odczyty wilgotności. Tego nie da się cofnąć.') : T('Zniknie miejsce i jego odczyty wilgotności. Tego nie da się cofnąć.')}</p>
+    <div class="acts"><button class="btn" data-close>${T('Anuluj')}</button><button class="btn danger" id="ok">${T('Usuń')}</button></div>`, (m, close) => {
+    $('#ok', m).addEventListener('click', () => guard(async () => { await api('DELETE', `/locations/${l.id}`, { move_to: $('#lm', m)?.value || null }); close(); toast(T('Usunięto')); await onSaved(); }));
+  });
+}
+
+// pusta szpula: producent, rodzaj, dopisek i waga
+const typeFields = (t) => `<div class="row2"><label class="f"><span>${T('Producent pustej szpuli')}</span><input type="text" id="tb" list="tbrands" value="${esc(t.brand || '')}"><datalist id="tbrands">${[...new Set([...S.spool_types, ...S.spools].map((x) => x.brand))].sort().map((b) => `<option value="${esc(b)}">`).join('')}</datalist></label>
+    <label class="f"><span>${T('Rodzaj')}</span><select id="tk">${Object.entries(SPOOL_KIND()).map(([k, n]) => `<option value="${k}" ${k === (t.kind || '') ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+  <label class="f"><span>${T('Dopisek (niekonieczny)')}</span><input type="text" id="tn" value="${esc(t.note || '')}" placeholder="${T('np. mała 250 g')}"></label>`;
+const typeValues = (m) => ({ brand: $('#tb', m).value, kind: $('#tk', m).value, note: $('#tn', m).value });
+function typeModal(t, onSaved) {
+  const n = t ? S.spools.filter((s) => s.spool_type_id === t.id).length : 0;
+  modal(`<h2>${t ? T('Edytuj pustą szpulę') : T('Nowa pusta szpula')}</h2><div class="stack">${typeFields(t || {})}
+    <label class="f"><span>${T('Waga pustej szpuli (g)')}</span><input type="number" min="0" step="1" id="tg" value="${t?.tare_g ?? ''}"></label>
+    ${t ? `<p class="mut" style="margin:0">${n ? T('Wybrana przy: {x}.', { x: nSpools(n) }) + ' ' : ''}${T('Nowa waga zadziała od następnego ważenia, obecnych stanów nie zmieni.')}</p>` : ''}</div>
+    <div class="acts">${t ? `<button class="btn danger" id="tdel" style="margin-right:auto">${T('Usuń')}</button>` : ''}<button class="btn" data-close>${T('Anuluj')}</button><button class="btn primary" id="ok">${t ? T('Zapisz') : T('Dodaj')}</button></div>`, (m, close) => {
+    $('#ok', m).addEventListener('click', () => guard(async () => {
+      await api(t ? 'PATCH' : 'POST', t ? `/spool-types/${t.id}` : '/spool-types', { ...typeValues(m), tare_g: $('#tg', m).value });
+      close(); toast(T('Zapisano')); await onSaved();
+    }));
+    $('#tdel', m)?.addEventListener('click', () => { close(); confirmBox(T('Usunąć pustą szpulę „{name}”? Stany filamentów się nie zmienią.', { name: typeName(t) }), T('Usuń'), async () => { await api('DELETE', `/spool-types/${t.id}`); toast(T('Usunięto')); await onSaved(); }); });
+  });
 }
 
 async function viewSpool(v, id) {
   await loadState();
   const s = await api('GET', `/spools/${id}`);
   const inf = MAT.info(s.material);
+  const tareType = S.spool_types.find((t) => t.id === s.tare_type);
   v.innerHTML = `<div class="head"><a class="link" href="#/szpule">← ${T('Szpule')}</a></div>
     <div class="grid2">
       <div class="card" style="display:flex;gap:18px;align-items:center">${swatch(s, 110)}
@@ -646,6 +797,7 @@ async function viewSpool(v, id) {
         <label class="f"><span>${T('Gdzie leży')}</span><select id="loc"><option value="">${T('— nie wiem —')}</option>${S.locations.map((l) => `<option value="${l.id}" ${l.id === s.location_id ? 'selected' : ''}>${esc(l.name)}${l.humidity != null ? ` (${l.humidity}%)` : ''}</option>`).join('')}</select></label>
         <table><tr><th>${T('Cena')}</th><td>${money(s.price)} · ${money(s.ppg * 1000)}/kg</td></tr><tr><th>${T('Kupiona')}</th><td>${dshort(s.bought)}${s.shop ? ' · ' + esc(s.shop) : ''}</td></tr>
           <tr><th>${T('Suszona')}</th><td>${s.dried_at ? dshort(s.dried_at) : '—'} <span class="mut">· ${T('suszenie {d}, trzymać do {rh}%', { d: inf.dry, rh: inf.rh })}</span></td></tr><tr><th>${T('Ostatnio')}</th><td>${s.last_used ? dshort(s.last_used) : T('jeszcze nie używana')}</td></tr>
+          <tr><th>${T('Pusta szpula')}</th><td>${tareType ? `${esc(typeName(tareType))} · ${grams(tareType.tare_g)}` : T('wybierzesz przy ważeniu')}</td></tr>
           ${s.notes ? `<tr><th>${T('Notatka')}</th><td>${esc(s.notes)}</td></tr>` : ''}</table>
       </div></div>
     <div class="card" style="margin-top:12px"><h2>${T('Historia ({n})', { n: s.history.length })}</h2><div class="list">${s.history.map((h) => `<a class="li" href="#/wydruk/${h.id}"><div class="grow"><div class="t">${esc(h.name)}</div><div class="mut">${h.id} · ${dshort(h.date)}</div></div>
@@ -661,17 +813,30 @@ async function viewSpool(v, id) {
     $('#ok', m).addEventListener('click', () => guard(async () => { const r = await api('POST', `/spools/${id}/again`, { price: +$('#pr', m).value }); close(); toast(T('Dodano {id}', { id: r.ids[0] })); location.hash = `#/szpula/${r.ids[0]}`; }));
   }));
   $('#weigh', v).addEventListener('click', () => {
-    const tare = S.tares[s.brand];
-    modal(`<h2>${T('Zważ szpulę')}</h2><p class="mut">${T('Połóż szpulę z filamentem na wadze. Aplikacja odejmie wagę pustej szpuli i poprawi stan.')}</p>
+    const same = (t) => t.brand.toLowerCase() === s.brand.trim().toLowerCase();
+    const opts = (list) => list.map((t) => `<option value="${t.id}" ${t.id === s.tare_type ? 'selected' : ''}>${esc(typeName(t))} (${grams(t.tare_g)})</option>`).join('');
+    const own = S.spool_types.filter(same), rest = S.spool_types.filter((t) => !same(t));
+    modal(`<h2>${T('Zważ szpulę')}</h2><p class="mut">${T('Połóż szpulę z filamentem na wadze. Aplikacja odejmie wagę pustej szpuli i poprawi stan.')}</p><div class="stack">
+      <label class="f"><span>${T('Na jakiej szpuli jest nawinięty')}</span><select id="tt">${own.length ? `<optgroup label="${esc(s.brand)}">${opts(own)}</optgroup>` : ''}${rest.length ? `<optgroup label="${T('Inni producenci')}">${opts(rest)}</optgroup>` : ''}<option value="new" ${s.tare_type ? '' : 'selected'}>+ ${T('nowa pusta szpula…')}</option></select></label>
+      <div id="newType" class="stack">${typeFields({ brand: s.brand })}</div>
       <div class="row2"><label class="f"><span>${T('Waga ze szpulą (g)')}</span><input type="number" min="0" step="1" id="gross"></label>
-      <label class="f"><span>${T('Pusta szpula {brand} (g)', { brand: esc(s.brand) })}</span><input type="number" min="0" step="1" id="tare" value="${tare ?? ''}" placeholder="${T('zważ pustą')}"></label></div>
-      <p class="mut" id="calc" style="margin-bottom:0">${tare != null ? T('Wagę pustej szpuli pamiętam z poprzedniego ważenia.') : T('Wagę pustej szpuli zapamiętam dla tego producenta.')}</p>
+      <label class="f"><span>${T('Waga pustej szpuli (g)')}</span><input type="number" min="0" step="1" id="tare" placeholder="${T('zważ pustą')}"></label></div>
+      <p class="mut" id="calc" style="margin-bottom:0"></p></div>
       <div class="acts"><button class="btn" data-close>${T('Anuluj')}</button><button class="btn primary" id="ok">${T('Zapisz')}</button></div>`, (m, close) => {
-      const upd = () => { const g = +$('#gross', m).value, t = +$('#tare', m).value; if (g && $('#tare', m).value !== '') $('#calc', m).textContent = T('Zostało {a} (aplikacja liczyła {b})', { a: grams(g - t), b: grams(s.remaining_g) }); };
+      const type = () => S.spool_types.find((t) => t.id === +$('#tt', m).value);
+      const upd = () => {
+        const g = $('#gross', m).value, t = $('#tare', m).value, cur = type();
+        const left = g !== '' && t !== '' ? T('Zostało {a} (aplikacja liczyła {b})', { a: grams(g - t), b: grams(s.remaining_g) }) + '. ' : '';
+        $('#calc', m).textContent = left + (cur && t !== '' && +t !== cur.tare_g ? T('Zmieniasz zapamiętaną wagę: {name}, było {g}.', { name: typeName(cur), g: grams(cur.tare_g) }) : '');
+      };
+      const pick = () => { const cur = type(); $('#newType', m).hidden = !!cur; $('#tare', m).value = cur ? cur.tare_g : ''; upd(); };
+      $('#tt', m).addEventListener('change', pick); pick();
       $('#gross', m).addEventListener('input', upd); $('#tare', m).addEventListener('input', upd);
       $('#ok', m).addEventListener('click', () => guard(async () => {
-        if ($('#gross', m).value === '' || $('#tare', m).value === '') throw new Error(T('Wpisz obie wagi'));
-        await api('POST', `/spools/${id}/weigh`, { gross: +$('#gross', m).value, tare: +$('#tare', m).value }); close(); toast(T('Stan poprawiony')); viewSpool(v, id);
+        const gross = $('#gross', m).value, tare = $('#tare', m).value, cur = type();
+        if (gross === '' || tare === '') throw new Error(T('Wpisz obie wagi'));
+        await api('POST', `/spools/${id}/weigh`, cur ? { gross, tare, type_id: cur.id } : { gross, new_type: { ...typeValues(m), tare_g: tare } });
+        close(); toast(T('Stan poprawiony')); viewSpool(v, id);
       }));
     });
   });
@@ -858,7 +1023,7 @@ async function viewSettings(v) {
   v.innerHTML = `<div class="head"><h1>${T('Ustawienia')}</h1></div><div class="grid2">
     <div class="card stack" style="grid-column:1/-1"><div class="head" style="margin:0"><h2 style="margin:0">${T('Drukarki')}</h2><button class="btn small primary right" id="addPr">+ ${T('Dodaj drukarkę')}</button></div>
       <div class="list">${S.printers.map((p) => `<div class="li"${p.retired ? ' style="opacity:.55"' : ''}><div class="grow"><div>${esc(p.name)} ${p.is_default ? `<span class="pill info">${T('domyślna')}</span>` : ''}${p.retired ? `<span class="pill">${T('wycofana')}</span>` : ''}</div>
-        <div class="mut">${esc(printerLine(p))} · ${T('{n} wydruków', { n: p.prints })}${p.hours ? ` · ${hours(p.hours)}` : ''}</div></div>
+        <div class="mut">${esc(printerLine(p))} · ${nPrints(p.prints)}${p.hours ? ` · ${hours(p.hours)}` : ''}</div></div>
         ${!p.is_default && !p.retired ? `<button class="btn small" data-defpr="${p.id}">${T('Ustaw domyślną')}</button>` : ''}<button class="btn small" data-edpr="${p.id}">${T('Edytuj')}</button></div>`).join('') || `<p class="mut">${T('Nie ma jeszcze drukarek. Dodaj tę, na której drukujesz — koszt prądu liczę z jej poboru mocy.')}</p>`}</div></div>
     <div class="card stack"><h2>${T('Język i waluta')}</h2>
       <div class="row2"><label class="f"><span>${T('Język (Twoje konto)')}</span><select id="lang"><option value="pl" ${LANG === 'pl' ? 'selected' : ''}>Polski</option><option value="en" ${LANG === 'en' ? 'selected' : ''}>English</option></select></label>
@@ -872,6 +1037,10 @@ async function viewSettings(v) {
       <div class="row2"><label class="f"><span>${T('„Kończy się” poniżej (%)')}</span><input type="number" step="1" id="low_pct" value="${st.low_pct}"></label>
         <label class="f"><span>${T('Wymień silica gel od (%)')}</span><input type="number" step="1" id="silica_pct" value="${st.silica_pct}"></label></div>
       <div style="display:flex;justify-content:flex-end"><button class="btn primary" id="saveSt">${T('Zapisz')}</button></div></div>
+    <div class="card stack"><div class="head" style="margin:0"><h2 style="margin:0">${T('Miejsca przechowywania')}</h2><button class="btn small primary right" id="addLoc">+ ${T('miejsce')}</button></div>
+      <div class="list">${S.locations.map((l) => `<div class="li"><div class="grow"><div>${esc(l.name)}</div><div class="mut">${LOC_KIND()[l.kind] || ''} · ${nSpools(S.spools.filter((s) => s.location_id === l.id && !s.empty).length)}</div></div><button class="btn small" data-loc="${l.id}">${T('Edytuj')}</button></div>`).join('') || `<p class="mut">${T('Nie ma żadnego miejsca')}</p>`}</div></div>
+    <div class="card stack"><div class="head" style="margin:0"><h2 style="margin:0">${T('Puste szpule')}</h2><button class="btn small primary right" id="addType">+ ${T('pusta szpula')}</button></div>
+      <div class="list">${S.spool_types.map((t) => `<div class="li"><div class="grow"><div>${esc(t.brand)}</div><div class="mut">${esc([t.kind ? SPOOL_KIND()[t.kind] : T('rodzaj nie podany'), t.note].filter(Boolean).join(' · '))}</div></div><div class="r">${grams(t.tare_g)}</div><button class="btn small" data-type="${t.id}">${T('Edytuj')}</button></div>`).join('') || `<p class="mut">${T('Dodasz je tutaj albo przy ważeniu szpuli.')}</p>`}</div></div>
     <div class="card stack"><h2>${T('Konta')}</h2><div class="list">${users.map((u) => `<div class="li"><div class="grow">${esc(u.name)}${u.id === ME.id ? ` <span class="pill info">${T('to Ty')}</span>` : ''}${u.admin ? ` <span class="pill">${T('administrator')}</span>` : ''}<div class="mut">${T('od {d}', { d: dshort(u.created) })}</div></div>
         ${ME.admin ? `<button class="btn small" data-edu="${u.id}">${T('Zarządzaj')}</button>` : ''}</div>`).join('')}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${ME.admin ? `<button class="btn" id="addU">+ ${T('Dodaj konto')}</button>` : ''}<button class="btn" id="pw">${T('Zmień hasło')}</button><button class="btn" id="out">${T('Wyloguj')}</button></div>
@@ -884,6 +1053,10 @@ async function viewSettings(v) {
     const b = {}; for (const k of ['low_pct', 'silica_pct']) b[k] = +$('#' + k, v).value;
     await api('PUT', '/settings', b); toast(T('Zapisano'));
   }));
+  $('#addLoc', v).addEventListener('click', () => locModal(null, () => viewSettings(v)));
+  $$('[data-loc]', v).forEach((b) => b.addEventListener('click', () => locModal(S.locations.find((l) => l.id === +b.dataset.loc), () => viewSettings(v))));
+  $('#addType', v).addEventListener('click', () => typeModal(null, () => viewSettings(v)));
+  $$('[data-type]', v).forEach((b) => b.addEventListener('click', () => typeModal(S.spool_types.find((t) => t.id === +b.dataset.type), () => viewSettings(v))));
   $('#addRate', v).addEventListener('click', () => rateModal(null, () => viewSettings(v)));
   $$('[data-rate]', v).forEach((b) => b.addEventListener('click', () => rateModal(st.energy_rates.find((r) => r.from_date === b.dataset.rate), () => viewSettings(v))));
   $('#addPr', v).addEventListener('click', () => printerModal(null, () => viewSettings(v)));
@@ -971,6 +1144,8 @@ const ROUTES = [
   [/^#\/nowy$/, 'nowy', viewNew],
   [/^#\/wydruki$/, 'wydruki', viewPrints],
   [/^#\/wydruk\/(P\d+)$/, 'wydruki', viewPrint],
+  [/^#\/projekty$/, 'wydruki', viewProjects],
+  [/^#\/projekt\/(\d+)$/, 'wydruki', viewProject],
   [/^#\/szpule$/, 'szpule', viewSpools],
   [/^#\/szpula\/nowa$/, 'szpule', (v) => viewSpoolForm(v, null)],
   [/^#\/szpula\/(F\d+)\/edytuj$/, 'szpule', viewSpoolForm],

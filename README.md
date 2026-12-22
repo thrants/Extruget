@@ -24,7 +24,9 @@ What it does:
 - Reads `.gcode.3mf` files from Bambu Studio or OrcaSlicer: grams per filament, print time, thumbnail and printer model. It then matches each filament in the file to a spool on your shelf.
 - Works out the cost of each print: filament from the spool price, plus electricity from the power draw of the printer you used. Each electricity price has a start date, so a price change doesn’t alter the cost of older prints.
 - Supports several printers, each with its own power draw and feeder (AMS, AMS Lite, none). The print list and the summary can be filtered by printer.
-- Shows how much is left on every spool. Weighing a spool corrects the amount.
+- Groups prints into projects. A project adds up print cost and print time, shows failed prints separately, and lets you add purchases (screws, magnets) and your own hours.
+- Shows how much is left on every spool. Weighing a spool corrects the amount. Empty spool weights are kept as a list (brand, plastic or cardboard), so it also works when you rewind filament onto another brand's spool.
+- Keeps track of where your spools are (dryer, AMS, dry box, filament bag, open shelf) and how humid it is there. You type in the hygrometer readings.
 - Knows the common materials: PLA (also Matte, Silk, CF), PETG (HF, CF), PET, TPU 95A/85A, ABS, ASA, PA/PA6/PA-CF, PC, PVA, HIPS. Each family has its own shape on screen (circle, square, triangle…), so you can tell materials apart at a glance. It also tells you when a spool needs drying and what to watch out for (PA and PVA soak up moisture, ABS and ASA give off fumes).
 - Tracks sales: cost, packaging, shipping, profit.
 - English and Polish (each account picks its own language). Prices in GBP, PLN, EUR or USD.
@@ -175,7 +177,9 @@ Co umie:
 - Wczytuje plik `.gcode.3mf` z Bambu Studio albo OrcaSlicera i sam odczytuje gramy każdego filamentu, czas druku, miniaturę i model drukarki. Potem dopasowuje filamenty z pliku do szpul, które masz na półce.
 - Liczy koszt wydruku: filament według ceny szpuli plus prąd według poboru mocy drukarki, na której drukowałeś. Cena prądu ma datę, od której obowiązuje, więc podwyżka nie zmienia kosztu starszych wydruków.
 - Obsługuje kilka drukarek. Każda ma swój pobór mocy i typ podajnika (AMS, AMS Lite, bez AMS), a listę wydruków i podsumowanie można filtrować po drukarce.
-- Pokazuje, ile zostało na każdej szpuli. Ważenie szpuli poprawia stan.
+- Łączy wydruki w projekty. Projekt sumuje koszt i czas druku, osobno pokazuje nieudane wydruki, a Ty możesz dopisać zakupy (śruby, magnesy) i własne godziny.
+- Pokazuje, ile zostało na każdej szpuli. Ważenie szpuli poprawia stan. Wagi pustych szpul są na liście (producent, plastikowa albo tekturowa), więc działa to też wtedy, gdy przewiniesz filament na szpulę innej firmy.
+- Pamięta, gdzie leżą szpule (suszarka, AMS, pojemnik, worek na filamenty, na wierzchu) i jaka jest tam wilgotność. Odczyty z higrometru wpisujesz ręcznie.
 - Zna popularne materiały: PLA (też Matte, Silk, CF), PETG (HF, CF), PET, TPU 95A/85A, ABS, ASA, PA/PA6/PA-CF, PC, PVA, HIPS. Każda rodzina ma swój kształt na ekranie (koło, kwadrat, trójkąt…), więc materiał widać bez czytania. Aplikacja podpowiada też, kiedy szpulę wysuszyć i na co uważać (np. PA i PVA chłoną wilgoć, ABS i ASA wydzielają opary).
 - Prowadzi sprzedaż: koszt, pakowanie, wysyłka, zysk.
 - Działa po polsku i po angielsku (każde konto wybiera swój język), kwoty w złotówkach, funtach, euro albo dolarach.
